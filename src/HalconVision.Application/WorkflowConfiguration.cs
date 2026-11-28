@@ -10,10 +10,16 @@ public static class WorkflowConfiguration
     // Topology and algorithm settings, excluding labels/positions and identity-only fields.
     // Excluding node IDs makes a complete copied/imported flow retain the same calibration identity.
     public static string NodeSignature(FlowDocument flow, Guid nodeId)
+        => CreateSignatureReader(flow)(nodeId);
+
+    // Scoped to one execution snapshot; never retain this reader across configuration changes.
+    internal static Func<Guid, string> CreateSignatureReader(FlowDocument flow)
     {
         var seen = new HashSet<Guid>();
+        var cache = new Dictionary<Guid, string>();
         string Visit(Guid id)
         {
+            if (cache.TryGetValue(id, out var cached)) return cached;
             if (!seen.Add(id)) throw new InvalidDataException("配置依赖存在循环。");
             var node = flow.Nodes.Single(item => item.Id == id);
             var parameters = node.Parameters.OrderBy(p => p.Key).Select(p => new { key = p.Key, value = CanonicalParameter(node, p.Key, p.Value) });
@@ -26,9 +32,11 @@ public static class WorkflowConfiguration
                 ? JsonSerializer.Serialize(new { node.TypeId, node.TypeVersion, node.Enabled, parameters = parameters.ToArray(), inputs })
                 : JsonSerializer.Serialize(new { node.TypeId, node.TypeVersion, node.Enabled, parameters = parameters.ToArray(), inputs, taskRegion });
             seen.Remove(id);
-            return Convert.ToHexString(SHA256.HashData(Encoding.UTF8.GetBytes(text)));
+            var signature = Convert.ToHexString(SHA256.HashData(Encoding.UTF8.GetBytes(text)));
+            cache.Add(id, signature);
+            return signature;
         }
-        return Visit(nodeId);
+        return Visit;
     }
 
     private static JsonElement CanonicalParameter(NodeInstance node, string key, JsonElement value)

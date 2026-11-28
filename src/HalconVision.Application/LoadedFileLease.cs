@@ -1,4 +1,5 @@
 using System.Security.Cryptography;
+using System.Buffers;
 using HalconVision.Domain;
 
 namespace HalconVision.Application;
@@ -22,10 +23,14 @@ public sealed class LoadedFileLease : IDisposable
                 var stream = new FileStream(fullPath, FileMode.Open, FileAccess.Read, FileShare.Read);
                 lease._streams.Add(stream);
                 using var hash = IncrementalHash.CreateHash(HashAlgorithmName.SHA256);
-                var buffer = new byte[128 * 1024];
-                int count;
-                while ((count = stream.Read(buffer)) > 0)
-                { cancellation.ThrowIfCancellationRequested(); hash.AppendData(buffer, 0, count); }
+                var buffer = ArrayPool<byte>.Shared.Rent(128 * 1024);
+                try
+                {
+                    int count;
+                    while ((count = stream.Read(buffer, 0, 128 * 1024)) > 0)
+                    { cancellation.ThrowIfCancellationRequested(); hash.AppendData(buffer, 0, count); }
+                }
+                finally { ArrayPool<byte>.Shared.Return(buffer); }
                 files.Add(new(fullPath, stream.Length, Convert.ToHexString(hash.GetHashAndReset())));
             }
             lease.Files = files.AsReadOnly();

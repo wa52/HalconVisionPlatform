@@ -266,19 +266,23 @@ public sealed class HalconImageReadExecutor : INodeExecutor
             {
                 context.CancellationToken.ThrowIfCancellationRequested();
                 using var fileLease = LoadedFileLease.Open([imagePath], context.CancellationToken);
-                using var item = new HImage(imagePath);
-                loadedResources.AddRange(fileLease.Files);
-                if (image is null)
+                HImage? item = new HImage(imagePath);
+                try
                 {
-                    item.GetImageSize(out width, out height);
-                    image = item.CopyImage();
+                    loadedResources.AddRange(fileLease.Files);
+                    if (image is null)
+                    {
+                        item.GetImageSize(out width, out height);
+                        image = item; item = null;
+                    }
+                    else
+                    {
+                        var combined = image.ConcatObj(item);
+                        image.Dispose();
+                        image = combined;
+                    }
                 }
-                else
-                {
-                    var combined = image.ConcatObj(item);
-                    image.Dispose();
-                    image = combined;
-                }
+                finally { item?.Dispose(); }
             }
             context.Log($"HALCON ReadImage：读取 {imagePaths.Length} 张图像（{width} × {height}）。");
             var serialized = new Dictionary<string, JsonElement>

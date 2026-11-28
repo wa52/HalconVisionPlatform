@@ -7,6 +7,12 @@ public sealed class WorkflowGraphValidator(INodeRegistry registry)
 {
     public IReadOnlyList<WorkflowValidationIssue> Validate(FlowDocument flow) => Analyze(flow).Issues;
 
+    internal (IReadOnlyList<WorkflowValidationIssue> Issues, IReadOnlyList<NodeInstance> Order) AnalyzeForExecution(FlowDocument flow)
+    {
+        var result = Analyze(flow);
+        return (result.Issues, result.Order);
+    }
+
     public IReadOnlyList<NodeInstance> GetExecutionOrder(FlowDocument flow)
     {
         var analysis = Analyze(flow);

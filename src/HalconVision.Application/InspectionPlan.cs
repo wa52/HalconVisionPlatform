@@ -12,7 +12,8 @@ public static class InspectionPlan
     {
         try
         {
-            var value = new { flow.Id, nodes = flow.Nodes.Select(n => new { n.Id, signature = WorkflowConfiguration.NodeSignature(flow, n.Id) }), flow.Edges, flow.InspectionRegions, flow.InspectionTasks };
+            var signature = WorkflowConfiguration.CreateSignatureReader(flow);
+            var value = new { flow.Id, nodes = flow.Nodes.Select(n => new { n.Id, signature = signature(n.Id) }), flow.Edges, flow.InspectionRegions, flow.InspectionTasks };
             return Convert.ToHexString(SHA256.HashData(Encoding.UTF8.GetBytes(JsonSerializer.Serialize(value))));
         }
         catch { return "INVALID"; }

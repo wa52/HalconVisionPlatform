@@ -23,7 +23,8 @@ public sealed class WorkflowExecutionEngine(INodeRegistry registry, WorkflowGrap
         ProductInspectionResult Inspect(WorkflowRunStatus status, IReadOnlyList<NodeExecutionResult> nodeResults) =>
             ProductInspectionEvaluator.Evaluate(flow, id, status, nodeResults, errors) with { ConfigurationIdentity = InspectionPlan.ConfigurationIdentity(configurationFlow ?? flow) };
 
-        var issues = validator.Validate(flow);
+        var analysis = validator.AnalyzeForExecution(flow);
+        var issues = analysis.Issues;
         if (issues.Count > 0)
         {
             errors.AddRange(issues.Select(issue => issue.NodeId is { } nodeId
@@ -34,14 +35,8 @@ public sealed class WorkflowExecutionEngine(INodeRegistry registry, WorkflowGrap
                 Inspection: Inspect(WorkflowRunStatus.Failed, []));
         }
 
-        IReadOnlyList<NodeInstance> order;
-        try { order = validator.GetExecutionOrder(flow); }
-        catch (WorkflowValidationException ex)
-        {
-            errors.AddRange(ex.Issues.Select(issue => issue.Message));
-            return new WorkflowExecutionRun(id, flow.Id, startedAt, DateTime.UtcNow, WorkflowRunStatus.Failed, [], errors, logs,
-                Inspection: Inspect(WorkflowRunStatus.Failed, []));
-        }
+        var order = analysis.Order;
+        var signatureForNode = WorkflowConfiguration.CreateSignatureReader(configurationFlow ?? flow);
 
         var runtimeOwnershipTransferred = false;
         try
@@ -90,7 +85,7 @@ public sealed class WorkflowExecutionEngine(INodeRegistry registry, WorkflowGrap
                     foreach (var edge in flow.Edges.Where(edge => edge.ToNodeId == node.Id))
                         if (spatialOutputs.TryGetValue(edge.FromNodeId, out var sourceFrames) && sourceFrames.TryGetValue(edge.FromPortId, out var frame))
                             frames[edge.ToPortId] = frame;
-                    var signature = WorkflowConfiguration.NodeSignature(configurationFlow ?? flow, node.Id);
+                    var signature = signatureForNode(node.Id);
                     InspectionPlan.RequireFrame(flow, node.Id, frames, spatialOutputs, id);
                     var context = new NodeExecutionContext(node, inputs, cancellationToken,
                         message => logs.Add($"{DateTime.UtcNow:O} [{node.DisplayName}] {message}"), runtimeInputs, id, frames, signature);
