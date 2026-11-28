@@ -52,6 +52,7 @@ public sealed class WorkflowWorkspaceViewModel : ObservableModel
             new HalconQuickMatchExecutor(_matchModels), new HalconPositionCorrectionExecutor()
         ]);
         registry.Register(new HalconCircleNodeProvider(), [new HalconCircleFindExecutor()]);
+        registry.Register(new HalconMorphologyNodeProvider(), [new HalconMorphologyExecutor()]);
         registry.Register(new HalconCirclePairNodeProvider(), [new HalconCirclePairExecutor()]);
         registry.Register(new HalconLineCircleNodeProvider(), [new HalconLineCircleExecutor()]);
         registry.Register(new HalconLinePairNodeProvider(), [new HalconLinePairExecutor()]);

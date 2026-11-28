@@ -145,3 +145,5 @@ powershell -NoProfile -File tools/InstallDesktop.ps1 -PublishedDirectory artifac
 2026-11-28：自动归档新增资源文件指纹基础，记录原图、模板及模型包的归档时 SHA256 和不可读取状态；不是执行字节证明，不打包文件。详见 [资源指纹及验证范围](docs/ARCHIVE_RESOURCE_FINGERPRINTS.md)。
 
 2026-11-28：后续已关联原图、模板和模型缓存的加载时资源身份，归档新增 ExecutionResources 并与归档时观察区分，详见 [执行加载身份](docs/EXECUTION_RESOURCE_IDENTITY.md)。历史资源校验界面待接入。
+
+2026-11-28：新增 [区域形态学](docs/REGION_MORPHOLOGY_NODE.md)，支持二值区域去噪、连接断口和填孔。现有17个生产节点与待开发项见 [节点状态清单](docs/NODE_STATUS.md)。
