@@ -38,6 +38,7 @@ public sealed class CatalogNodeIconConverter : IValueConverter
         "halcon.semantic-segmentation" => Segment, "halcon.classification" => Classify,
         "halcon.object-detection" => Detect, "halcon.threshold" => Threshold,
         "halcon.region-morphology" => Blob,
+        "halcon.grayscale" => Threshold, "halcon.mean-filter" => Segment,
         "halcon.blob-analysis" => Blob, "halcon.pixel-scale" or "halcon.length-to-mm" => Scale,
         "test.constant-text" => Text, _ => Fallback
     };
