@@ -151,3 +151,5 @@ powershell -NoProfile -File tools/InstallDesktop.ps1 -PublishedDirectory artifac
 2026-11-28：继续新增 [灰度化与均值滤波](docs/IMAGE_PREPROCESSING_NODES.md)，可接在读图之后、阈值或定位之前。当前19个生产节点，最新缺项见 [节点状态](docs/NODE_STATUS.md)。
 
 2026-11-28：[运行耗时优化](docs/PERFORMANCE_OPTIMIZATION.md)完成重复图分析/配置签名、读图复制及哈希缓冲优化。5MP合成图离线链路1000轮P50为10.24ms，尚无同机海康对照及端到端节拍验收。
+
+2026-11-28：[Blob增强](docs/BLOB_FEATURES.md)新增逐目标特征、圆度/宽高比组合筛选、排序与数量限制；常用面积与排序直接可改，高级参数折叠。节点总数保持19个生产节点。

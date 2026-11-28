@@ -78,15 +78,15 @@ public sealed class NodeParameterViewModel : ObservableModel
     public bool IsRoiList => DataType == "roiList";
     public bool IsLineDraw => string.Equals(DataType, "lineDraw", StringComparison.Ordinal);
     public bool IsBoolean => string.Equals(DataType, "bool", StringComparison.Ordinal);
-    public bool IsTransition => DataType is "edgeTransition" or "lineOrientation" or "dlDevice";
-    public IReadOnlyList<string> TransitionChoices => DataType == "dlDevice" ? ["GPU", "CPU"] : DataType == "lineOrientation"
+    public bool IsTransition => DataType is "edgeTransition" or "lineOrientation" or "dlDevice" or "blobSort";
+    public IReadOnlyList<string> TransitionChoices => DataType == "blobSort" ? ["原始顺序", "面积从大到小", "从上到下（重心）", "从左到右（重心）"] : DataType == "dlDevice" ? ["GPU", "CPU"] : DataType == "lineOrientation"
         ? ["自动（矩形长边方向）", "水平直线", "垂直直线"] : ["全部边缘", "暗到亮", "亮到暗"];
     public string SelectedTransition
     {
-        get => DataType == "dlDevice" ? ValueText.ToUpperInvariant() : DataType == "lineOrientation"
+        get => DataType == "blobSort" ? ValueText switch { "area-desc" => "面积从大到小", "row" => "从上到下（重心）", "column" => "从左到右（重心）", _ => "原始顺序" } : DataType == "dlDevice" ? ValueText.ToUpperInvariant() : DataType == "lineOrientation"
             ? ValueText switch { "horizontal" => "水平直线", "vertical" => "垂直直线", _ => "自动（矩形长边方向）" }
             : ValueText switch { "positive" => "暗到亮", "negative" => "亮到暗", _ => "全部边缘" };
-        set { ValueText = value switch { "GPU" => "gpu", "CPU" => "cpu", "水平直线" => "horizontal", "垂直直线" => "vertical", "自动（矩形长边方向）" => "auto", "暗到亮" => "positive", "亮到暗" => "negative", _ => "all" }; Commit(); }
+        set { ValueText = value switch { "原始顺序" => "original", "面积从大到小" => "area-desc", "从上到下（重心）" => "row", "从左到右（重心）" => "column", "GPU" => "gpu", "CPU" => "cpu", "水平直线" => "horizontal", "垂直直线" => "vertical", "自动（矩形长边方向）" => "auto", "暗到亮" => "positive", "亮到暗" => "negative", _ => "all" }; Commit(); }
     }
     public bool BooleanValue
     {
@@ -103,7 +103,7 @@ public sealed class NodeParameterViewModel : ObservableModel
         {
             var element = Definition.DataType switch
             {
-                "string" or "path" or "imageFile" or "camera" or "cameraInterface" or "roiDraw" or "lineDraw" or "edgeTransition" or "lineOrientation" or "dlDevice" => JsonSerializer.SerializeToElement(ValueText),
+                "string" or "path" or "imageFile" or "camera" or "cameraInterface" or "roiDraw" or "lineDraw" or "edgeTransition" or "lineOrientation" or "dlDevice" or "blobSort" => JsonSerializer.SerializeToElement(ValueText),
                 "number" when double.TryParse(ValueText, NumberStyles.Float, CultureInfo.InvariantCulture, out var number) && double.IsFinite(number) => JsonSerializer.SerializeToElement(number),
                 "bool" when bool.TryParse(ValueText, out var boolean) => JsonSerializer.SerializeToElement(boolean),
                 "roiList" => JsonSerializer.SerializeToElement(DetectionRoi.Parse(JsonSerializer.Deserialize<JsonElement>(ValueText))),
@@ -199,8 +199,8 @@ public sealed class FlowNodeViewModel : ObservableModel
     public IEnumerable<NodeParameterViewModel> AdvancedParameters => TypeId == HalconNodeProvider.QuickMatch
         ? Parameters.Where(p => !QuickMatchBasic.Contains(p.Definition.Id) && !p.IsQuickMatchTemplate) : Parameters.Where(p => p.Definition.Advanced);
     public bool HasAdvancedParameters => AdvancedParameters.Any();
-    public string AdvancedTitle => TypeId == HalconNodeProvider.QuickMatch ? "高级匹配参数" : "高级测量参数";
-    public string AdvancedHelp => TypeId == HalconNodeProvider.QuickMatch
+    public string AdvancedTitle => TypeId == HalconNodeProvider.BlobAnalysis ? "高级筛选参数" : TypeId == HalconNodeProvider.QuickMatch ? "高级匹配参数" : "高级测量参数";
+    public string AdvancedHelp => TypeId == HalconNodeProvider.BlobAnalysis ? "展开圆度、宽高比和最多保留数量；同时满足所有范围的目标才保留" : TypeId == HalconNodeProvider.QuickMatch
         ? "展开候选搜索、歧义判定、允许位置及搜索超时参数" : "展开测量卡尺、半径范围、残差校验和诊断显示参数";
     public double X { get => _x; private set => Set(ref _x, value); }
     public double Y { get => _y; private set => Set(ref _y, value); }

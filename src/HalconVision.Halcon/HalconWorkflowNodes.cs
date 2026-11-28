@@ -140,12 +140,19 @@ public sealed class HalconNodeProvider : INodeDefinitionProvider
              new("roi", "检测范围", "roiDraw", false, JsonSerializer.SerializeToElement(""))]);
 
         yield return new NodeDefinition(
-            BlobAnalysis, 1, "特征检测", "Blob 分析", "对二值区域执行 Connection 和面积筛选，输出区域及连通域数量。",
+            BlobAnalysis, 1, "特征检测", "Blob 分析", "按面积、圆度和包围框长宽比筛选连通域，排序并输出逐目标特征；区域与特征序号对应。",
             [new PortDefinition("region", "Region", PortDirection.Input, "halcon.region", Required: true),
              new PortDefinition("regions", "Regions", PortDirection.Output, "halcon.region"),
-             new PortDefinition("count", "Count", PortDirection.Output, "number")],
+             new PortDefinition("count", "数量", PortDirection.Output, "number"),
+             new PortDefinition("objects", "逐目标特征", PortDirection.Output, "vision.blob-features")],
             [new NodeParameterDefinition("minimumArea", "最小面积", "number", true, JsonSerializer.SerializeToElement(1d)),
-             new NodeParameterDefinition("maximumArea", "最大面积", "number", true, JsonSerializer.SerializeToElement(1_000_000_000d))], TaskRoiParameterId: "roi");
+             new NodeParameterDefinition("maximumArea", "最大面积", "number", true, JsonSerializer.SerializeToElement(1_000_000_000d)),
+             new("sortBy", "目标排序", "blobSort", false, JsonSerializer.SerializeToElement("original")),
+             new("minimumCircularity", "最小圆度（0–1）", "number", false, JsonSerializer.SerializeToElement(0d), true),
+             new("maximumCircularity", "最大圆度（0–1）", "number", false, JsonSerializer.SerializeToElement(1d), true),
+             new("minimumAspectRatio", "最小宽高比（宽÷高）", "number", false, JsonSerializer.SerializeToElement(0d), true),
+             new("maximumAspectRatio", "最大宽高比（宽÷高）", "number", false, JsonSerializer.SerializeToElement(1_000_000_000d), true),
+             new("maximumObjects", "最多保留数量（0为全部）", "number", false, JsonSerializer.SerializeToElement(0), true)], TaskRoiParameterId: "roi");
 
         yield return new NodeDefinition(
             StraightLineFind, 1, "特征检测", "直线查找", "在绘制的矩形搜索范围内，用 HALCON 2D Metrology 定位边缘并拟合一条水平或垂直直线。",
@@ -383,31 +390,78 @@ public sealed class HalconBlobAnalysisExecutor : INodeExecutor
         if (minimumArea < 0 || maximumArea < minimumArea)
             throw new InvalidDataException("Blob 面积范围无效：面积必须非负，且最大面积不能小于最小面积。");
 
+        var minCircle = ReadNumber(context.Node, "minimumCircularity", 0);
+        var maxCircle = ReadNumber(context.Node, "maximumCircularity", 1);
+        var minRatio = ReadNumber(context.Node, "minimumAspectRatio", 0);
+        var maxRatio = ReadNumber(context.Node, "maximumAspectRatio", 1_000_000_000);
+        var limit = ReadNumber(context.Node, "maximumObjects", 0);
+        if (minCircle < 0 || maxCircle > 1 || minCircle > maxCircle || minRatio < 0 || maxRatio < minRatio ||
+            limit < 0 || limit > 1_000_000 || limit != Math.Truncate(limit))
+            throw new InvalidDataException("Blob 圆度范围应在0–1，宽高比范围应非负且有序，最多保留数量应为0–1000000整数。");
+        var sort = context.Node.Parameters.TryGetValue("sortBy", out var sortValue) && sortValue.ValueKind == JsonValueKind.String
+            ? sortValue.GetString() : context.Node.Parameters.ContainsKey("sortBy") ? null : "original";
+        if (sort is not ("original" or "area-desc" or "row" or "column")) throw new InvalidDataException("Blob 目标排序方式无效。");
+
         var dimensions = HalconThresholdExecutor.ReadImageDimensions(context, "region");
         var bounds = TaskRoiScope.Read(context.Node, dimensions.Width, dimensions.Height);
         using var scopeRegion = bounds is null ? null : new HRegion(bounds.RowBegin, bounds.ColumnBegin, bounds.RowEnd, bounds.ColumnEnd);
         using var scoped = scopeRegion is null ? null : region.Intersection(scopeRegion);
         using var connected = (scoped ?? region).Connection();
-        HRegion? filtered = connected.SelectShape("area", "and", minimumArea, maximumArea);
+        using var filtered = connected.SelectShape("area", "and", minimumArea, maximumArea);
+        HRegion? selected = null;
         try
         {
-        var count = filtered.CountObj();
-        context.Log($"HALCON Connection + SelectShape(area)：筛选后 {count} 个连通域。");
+        var candidates = new List<BlobFeature>();
+        if (filtered.CountObj() > 0)
+        {
+            using var areas = filtered.AreaCenter(out HTuple rows, out HTuple columns);
+            using var rowScope = rows; using var columnScope = columns;
+            filtered.SmallestRectangle1(out HTuple r1, out HTuple c1, out HTuple r2, out HTuple c2);
+            using var r1Scope = r1; using var c1Scope = c1; using var r2Scope = r2; using var c2Scope = c2;
+            using var circularity = filtered.Circularity();
+            for (var i = 0; i < areas.Length; i++)
+            {
+                context.CancellationToken.ThrowIfCancellationRequested();
+                var area = areas[i].D;
+                if (area <= 0) continue;
+                var width = c2[i].D - c1[i].D + 1; var height = r2[i].D - r1[i].D + 1;
+                var ratio = width / height; var circle = circularity[i].D;
+                if (circle < minCircle || circle > maxCircle || ratio < minRatio || ratio > maxRatio) continue;
+                candidates.Add(new(0, i + 1, area, rows[i].D, columns[i].D,
+                    new(r1[i].D, c1[i].D, r2[i].D, c2[i].D), width, height, circle, ratio));
+            }
+        }
+        IEnumerable<BlobFeature> ordered = sort switch
+        {
+            "area-desc" => candidates.OrderByDescending(f => f.Area),
+            "row" => candidates.OrderBy(f => f.Row).ThenBy(f => f.Column),
+            "column" => candidates.OrderBy(f => f.Column).ThenBy(f => f.Row), _ => candidates
+        };
+        if (limit > 0) ordered = ordered.Take((int)limit);
+        var objects = ordered.Select((f, i) => f with { Index = i + 1 }).ToArray();
+        context.CancellationToken.ThrowIfCancellationRequested();
+        if (objects.Length == 0) { selected = new HRegion(); selected.GenEmptyObj(); }
+        else { using var indices = new HTuple(objects.Select(f => f.SourceIndex).ToArray()); selected = filtered.SelectObj(indices); }
+        var count = objects.Length;
+        context.Log($"HALCON Blob：面积候选{filtered.CountObj()}个，组合筛选/排序后{count}个。");
         var serialized = new Dictionary<string, JsonElement>
         {
             ["regions"] = JsonSerializer.SerializeToElement(new { count, minimumArea, maximumArea, width = dimensions.Width, height = dimensions.Height }),
-            ["count"] = JsonSerializer.SerializeToElement(count)
+            ["count"] = JsonSerializer.SerializeToElement(count),
+            ["objects"] = JsonSerializer.SerializeToElement(objects)
         };
-        var runtime = new Dictionary<string, object?> { ["regions"] = filtered };
-        filtered = null;
+        var runtime = new Dictionary<string, object?> { ["regions"] = selected };
+        selected = null;
         return ValueTask.FromResult(new NodeExecutionOutput(serialized, runtime));
         }
-        finally { filtered?.Dispose(); }
+        finally { selected?.Dispose(); }
     }
 
-    private static double ReadNumber(NodeInstance node, string key)
+    private static double ReadNumber(NodeInstance node, string key, double? fallback = null)
     {
-        if (!node.Parameters.TryGetValue(key, out var value) || value.ValueKind != JsonValueKind.Number)
+        if (!node.Parameters.TryGetValue(key, out var value))
+            return fallback ?? throw new InvalidDataException($"Blob 参数 {key} 必须是数字。");
+        if (value.ValueKind != JsonValueKind.Number)
             throw new InvalidDataException($"Blob 参数 {key} 必须是数字。");
         var number = value.GetDouble();
         if (!double.IsFinite(number)) throw new InvalidDataException($"Blob 参数 {key} 必须是有限数值。");

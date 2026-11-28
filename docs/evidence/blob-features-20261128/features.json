@@ -1,0 +1,74 @@
+{
+  "all": [
+    {
+      "Index": 1,
+      "SourceIndex": 1,
+      "Area": 200,
+      "Row": 14.5,
+      "Column": 29.5,
+      "Bounds": {
+        "RowBegin": 10,
+        "ColumnBegin": 20,
+        "RowEnd": 19,
+        "ColumnEnd": 39
+      },
+      "Width": 20,
+      "Height": 10,
+      "Circularity": 0.5761264908303904,
+      "AspectRatio": 2
+    },
+    {
+      "Index": 2,
+      "SourceIndex": 2,
+      "Area": 25,
+      "Row": 47,
+      "Column": 102,
+      "Bounds": {
+        "RowBegin": 45,
+        "ColumnBegin": 100,
+        "RowEnd": 49,
+        "ColumnEnd": 104
+      },
+      "Width": 5,
+      "Height": 5,
+      "Circularity": 0.9947183943243457,
+      "AspectRatio": 1
+    },
+    {
+      "Index": 3,
+      "SourceIndex": 3,
+      "Area": 316,
+      "Row": 84.5,
+      "Column": 49.5,
+      "Bounds": {
+        "RowBegin": 75,
+        "ColumnBegin": 40,
+        "RowEnd": 94,
+        "ColumnEnd": 59
+      },
+      "Width": 20,
+      "Height": 20,
+      "Circularity": 1,
+      "AspectRatio": 1
+    }
+  ],
+  "selected": [
+    {
+      "Index": 1,
+      "SourceIndex": 2,
+      "Area": 316,
+      "Row": 84.5,
+      "Column": 49.5,
+      "Bounds": {
+        "RowBegin": 75,
+        "ColumnBegin": 40,
+        "RowEnd": 94,
+        "ColumnEnd": 59
+      },
+      "Width": 20,
+      "Height": 20,
+      "Circularity": 1,
+      "AspectRatio": 1
+    }
+  ]
+}
