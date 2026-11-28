@@ -25,3 +25,5 @@
 原始记录：[存储](evidence/resource-fingerprint-20261128/storage.json)、[工作台](evidence/resource-fingerprint-20261128/workbench.json)。使用独立临时检查目录，没有覆盖用户图片、模型或项目。未进行真实相机/PLC、长时间运行及独立审核。
 
 下一轮：将资源指纹与执行器实际使用版本绑定，再接入历史资源校验界面；资源复制和保留策略另行实施。
+
+后续更新：已实现加载时身份与缓存关联，参见 [当前执行身份范围](EXECUTION_RESOURCE_IDENTITY.md)。有加载记录的节点不再重复进行归档时哈希；其记录位于 ExecutionResources，旧观察记录位于 Resources。

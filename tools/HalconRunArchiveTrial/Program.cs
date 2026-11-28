@@ -1,6 +1,7 @@
 using System.Text.Json;
 using HalconVision.Domain;
 using HalconVision.Persistence;
+using HalconVision.Application;
 
 if (args.Length != 1 || Directory.Exists(args[0])) return 2;
 var root = Path.GetFullPath(args[0]); Directory.CreateDirectory(root);
@@ -53,6 +54,36 @@ try
     imageNode.Parameters["path"]=JsonSerializer.SerializeToElement(large);
     Check(ArchiveResourceFingerprints.Capture(resourceFlow)[0].Status=="超过本轮指纹读取预算","超大资源预算拒绝");
     File.Delete(large);
+    File.WriteAllText(original,"loaded");
+    LoadedFileResource loadedFile;
+    using(var lease=LoadedFileLease.Open([original]))
+    {
+        loadedFile=lease.Files.Single();
+        Reject(()=>File.WriteAllText(original,"change"),"加载租约期间拒绝写入");
+        Reject(()=>File.Delete(original),"加载租约期间拒绝删除");
+        using var reader=File.OpenRead(original);
+        Check(reader.Length==loadedFile.Length,"加载租约允许原生读取所需的并发读");
+    }
+    File.WriteAllText(original,"change");
+    Check(File.ReadAllText(original)=="change","租约释放后文件可修改");
+    using(var cancellation=new CancellationTokenSource())
+    {
+        cancellation.Cancel();
+        try { using var lease=LoadedFileLease.Open([original],cancellation.Token); throw new Exception("取消未生效"); }
+        catch(OperationCanceledException){Check(true,"加载指纹支持取消");}
+    }
+    imageNode.Parameters["path"]=JsonSerializer.SerializeToElement(original);
+    using(var loadedRun=new WorkflowExecutionRun(Guid.NewGuid(),resourceFlow.Id,now,now,WorkflowRunStatus.Success,
+        [new(imageNode.Id,"原图",NodeExecutionStatus.Success,now,now,1,new Dictionary<string,JsonElement>
+        {{"image",JsonSerializer.SerializeToElement(new {loadedResources=new[]{loadedFile}})}},null)],[],[]))
+    {
+        var saved=store.Read(store.Save(root,project,"加载身份",resourceFlow,loadedRun));
+        Check(saved.ExecutionResources?.Single().Sha256==loadedFile.Sha256 && saved.Resources?.Count==0,"归档保留加载身份且不重新哈希替换后的文件");
+        Check(ArchiveResourceFingerprints.Verify(saved.ExecutionResources!.Single())=="文件已变化","加载版本与当前文件变化可区分");
+        var invalidFile=loadedFile with{Sha256="bad"};
+        var invalidResult=loadedRun.NodeResults[0] with{Outputs=new Dictionary<string,JsonElement>{{"image",JsonSerializer.SerializeToElement(new{loadedResources=new[]{invalidFile}})}}};
+        Reject(()=>store.Save(root,project,"无效指纹",resourceFlow,loadedRun with{Id=Guid.NewGuid(),NodeResults=[invalidResult]}),"无效执行指纹拒绝保存");
+    }
     var modelNode=new NodeInstance{TypeId="halcon.classification",Parameters=new(){{"modelPackage",JsonSerializer.SerializeToElement(Path.Combine(root,"model.hdl"))}}};
     File.WriteAllText(Path.Combine(root,"model.hdl"),"model");
     var modelResources=ArchiveResourceFingerprints.Capture(flow with{Nodes=[modelNode]});

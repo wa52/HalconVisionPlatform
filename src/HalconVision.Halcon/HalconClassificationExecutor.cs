@@ -82,7 +82,7 @@ public sealed class HalconClassificationExecutor(DlModelSessionCache? cache = nu
                     ["status"] = JsonSerializer.SerializeToElement(summary), ["roiResults"] = JsonSerializer.SerializeToElement(results),
                     ["decision"] = JsonSerializer.SerializeToElement(decisionSummary),
                     ["roi"] = JsonSerializer.SerializeToElement(single?.Bounds),
-                    ["modelInfo"] = JsonSerializer.SerializeToElement(new { directory = package.DirectoryPath, device = session.Runtime,
+                    ["modelInfo"] = JsonSerializer.SerializeToElement(new { loadedResources = package.LoadedResources, directory = package.DirectoryPath, device = session.Runtime,
                         deviceIndex = session.DeviceIndex, roiCount = results.Count, cacheHit = lease.CacheHit, modelLoadMs = lease.LoadMilliseconds,
                         inferenceMs = results.Sum(item => item.InferenceMilliseconds), elapsedMs = clock.Elapsed.TotalMilliseconds })
                 };

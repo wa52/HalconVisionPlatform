@@ -82,6 +82,10 @@ internal static class Program
             Check(Math.Abs(pose.AngleDegrees - 22) < 2, "旋转角度正确");
             Check(pose.Score >= .6 && found.Outputs["status"].Deserialize<QuickMatchStatus>()!.Code == QuickMatchStatus.Found, "找到状态与评分");
             Check(!found.Outputs["modelInfo"].GetProperty("cacheHit").GetBoolean(), "首次创建模型");
+            var templateResources=found.Outputs["modelInfo"].GetProperty("loadedResources").Deserialize<LoadedFileResource[]>()!;
+            Check(templateResources.Length==1 && templateResources[0].Sha256.Length==64,"形状模板输出加载时指纹");
+            var imageResources=first.NodeResults.Single(n=>n.NodeId==reader.Id).Outputs["image"].GetProperty("loadedResources").Deserialize<LoadedFileResource[]>()!;
+            Check(imageResources.Length==1 && imageResources[0].Path==targetPath,"原图输出实际读取文件身份");
             ((HImage)first.RuntimeOutputs![match.Id]["preview"]!).WriteImage("png", 0, Path.Combine(output, "matched-preview.png"));
             File.WriteAllText(Path.Combine(output, "first-result.json"), JsonSerializer.Serialize(found, new JsonSerializerOptions { WriteIndented = true }));
             DisposeRun(first);
@@ -119,6 +123,7 @@ internal static class Program
             {
                 var repeated = Run(targetPath); var value = Result(repeated);
                 Check(value.Outputs["count"].GetInt32() == 1 && value.Outputs["modelInfo"].GetProperty("cacheHit").GetBoolean(), "连续匹配缓存复用");
+                Check(value.Outputs["modelInfo"].GetProperty("loadedResources").Deserialize<LoadedFileResource[]>()!.SequenceEqual(templateResources),"缓存命中保持建模时模板指纹");
                 DisposeRun(repeated);
             }
             Check(cache.Count == 1 && cache.ModelLoads == 1, "缓存数量保持有界");

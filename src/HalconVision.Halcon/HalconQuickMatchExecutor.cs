@@ -121,7 +121,7 @@ public sealed class HalconQuickMatchExecutor(ShapeMatchModelCache? cache = null)
                 ["angle"] = JsonSerializer.SerializeToElement(best?.AngleDegrees), ["score"] = JsonSerializer.SerializeToElement(best?.Score),
                 ["status"] = JsonSerializer.SerializeToElement(status),
                 ["overlay"] = JsonSerializer.SerializeToElement(new { images = count, matches = total }),
-                ["modelInfo"] = JsonSerializer.SerializeToElement(new { cacheHit = lease.CacheHit, modelIdentity = lease.ModelIdentity,
+                ["modelInfo"] = JsonSerializer.SerializeToElement(new { loadedResources = lease.LoadedResources, cacheHit = lease.CacheHit, modelIdentity = lease.ModelIdentity,
                     templateImage = QuickMatchParameters.TemplatePath(context.Node), method = "HALCON shape matching", candidateLimit, expectedTargets = maximum,
                     searchMinimumScore = searchScore, acceptanceMinimumScore = score, warning = "候选已受金字塔、重叠抑制和搜索上限影响；未发现歧义不等同于全局唯一性证明。" })
             };

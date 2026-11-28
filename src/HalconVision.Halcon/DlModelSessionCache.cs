@@ -27,7 +27,8 @@ public sealed class DlModelSessionCache(int capacity = 2) : IDisposable
             if (!hit)
             {
                 while (_entries.Count >= _capacity) Remove(_entries.MinBy(pair => pair.Value.LastUse).Key);
-                var package = DlModelPackage.Load(selected, context.CancellationToken, task);
+                using var files = LoadedFileLease.Open(DlModelPackage.ResourcePaths(selected), context.CancellationToken);
+                var package = DlModelPackage.Load(selected, context.CancellationToken, task) with { LoadedResources = files.Files };
                 var session = new DlInferenceSession(package, context, type);
                 try
                 {
@@ -110,7 +111,8 @@ internal sealed class DlSessionLease(DlModelPackage package, DlInferenceSession 
     {
         if (cache is not null) return cache.Acquire(selected, context, task, type);
         var timer = Stopwatch.StartNew();
-        var package = DlModelPackage.Load(selected, context.CancellationToken, task);
+        using var files = LoadedFileLease.Open(DlModelPackage.ResourcePaths(selected), context.CancellationToken);
+        var package = DlModelPackage.Load(selected, context.CancellationToken, task) with { LoadedResources = files.Files };
         var session = new DlInferenceSession(package, context, type);
         return new(package, session, false, timer.Elapsed.TotalMilliseconds, _ => session.Dispose());
     }

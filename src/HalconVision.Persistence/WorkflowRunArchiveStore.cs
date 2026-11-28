@@ -11,7 +11,8 @@ public sealed record ArchivedWorkflowRun(int SchemaVersion, DateTime ArchivedAtU
     DateTime StartedAtUtc, DateTime EndedAtUtc, WorkflowRunStatus Status,
     IReadOnlyList<NodeExecutionResult> NodeResults, IReadOnlyList<string> Errors,
     IReadOnlyList<string> Logs, ProductInspectionResult? Inspection,
-    IReadOnlyList<ArchiveResourceFingerprint>? Resources = null);
+    IReadOnlyList<ArchiveResourceFingerprint>? Resources = null,
+    IReadOnlyList<ArchiveResourceFingerprint>? ExecutionResources = null);
 
 /// <summary>Versioned managed snapshots. Native runtime outputs are deliberately outside the contract.</summary>
 public sealed class WorkflowRunArchiveStore
@@ -28,7 +29,14 @@ public sealed class WorkflowRunArchiveStore
             run.StartedAtUtc, run.EndedAtUtc, run.Status, run.NodeResults, run.Errors, run.Logs, run.Inspection);
         if (run.FlowId != flow.Id) throw new InvalidDataException("归档流程与执行结果不一致。");
         Validate(snapshot);
-        snapshot = snapshot with { Resources = ArchiveResourceFingerprints.Capture(flow) };
+        var executionResources = ReadExecutionResources(flow, run);
+        var recordedNodes = executionResources.Select(r => r.NodeId).ToHashSet();
+        snapshot = snapshot with
+        {
+            ExecutionResources = executionResources,
+            Resources = ArchiveResourceFingerprints.Capture(flow with { Nodes = flow.Nodes.Where(n => !recordedNodes.Contains(n.Id)).ToList() })
+        };
+        Validate(snapshot);
         var data = JsonSerializer.Serialize(snapshot, Options);
         var hash = Convert.ToHexString(SHA256.HashData(Encoding.UTF8.GetBytes(data)));
         var bytes = JsonSerializer.SerializeToUtf8Bytes(new Envelope(1, hash, data), Options);
@@ -81,10 +89,37 @@ public sealed class WorkflowRunArchiveStore
             throw new InvalidDataException("归档节点结果与流程不一致或执行尚未完成。");
         if (snapshot.Inspection is { } inspection && (inspection.RunId != snapshot.RunId || inspection.FlowId != snapshot.Flow.Id))
             throw new InvalidDataException("归档产品判定与本轮身份不一致。");
-        if (snapshot.Resources is { } resources && resources.Any(r => r is null || !nodeIds.Contains(r.NodeId) ||
+        var resources = (snapshot.Resources ?? []).Concat(snapshot.ExecutionResources ?? []);
+        if (resources.Any(r => r is null || !nodeIds.Contains(r.NodeId) ||
             string.IsNullOrWhiteSpace(r.Path) || string.IsNullOrWhiteSpace(r.Role) || string.IsNullOrWhiteSpace(r.Status) ||
-            r.Length is < 0 || (r.Sha256 is not null && (r.Length is null or > ArchiveResourceFingerprints.MaximumTotalBytes ||
+            r.Length is < 0 || (r.Sha256 is not null && (r.Length is null ||
                 r.Sha256.Length != 64 || r.Sha256.Any(c => !Uri.IsHexDigit(c))))))
             throw new InvalidDataException("归档资源指纹无效。");
+    }
+
+    private static IReadOnlyList<ArchiveResourceFingerprint> ReadExecutionResources(FlowDocument flow, WorkflowExecutionRun run)
+    {
+        var resources = new List<ArchiveResourceFingerprint>();
+        foreach (var result in run.NodeResults)
+        {
+            var node = flow.Nodes.Single(n => n.Id == result.NodeId);
+            var port = node.TypeId == "halcon.image-read" ? "image" :
+                node.TypeId is "halcon.quick-match" or "halcon.classification" or "halcon.object-detection" or "halcon.semantic-segmentation" ? "modelInfo" : null;
+            if (port is null || !result.Outputs.TryGetValue(port, out var output) || output.ValueKind != JsonValueKind.Object ||
+                !output.TryGetProperty("loadedResources", out var files)) continue;
+            try
+            {
+                var loaded = files.Deserialize<LoadedFileResource[]>() ?? throw new InvalidDataException("执行资源为空。");
+                foreach (var file in loaded)
+                {
+                    if (file is null || string.IsNullOrWhiteSpace(file.Path) || !Path.IsPathFullyQualified(file.Path) ||
+                        string.IsNullOrEmpty(file.Sha256)) throw new InvalidDataException("执行资源身份无效。");
+                    resources.Add(new(node.Id, port == "image" ? "原图" : node.TypeId == "halcon.quick-match" ? "模板" : "模型包",
+                        file.Path, file.Length, file.Sha256, "加载时记录"));
+                }
+            }
+            catch (JsonException error) { throw new InvalidDataException("执行资源指纹格式无效。", error); }
+        }
+        return resources;
     }
 }

@@ -5,6 +5,14 @@ namespace HalconVision.Halcon;
 
 internal sealed record DlModelPackage(string DirectoryPath, int[] ClassIds, string[] ClassNames, string ValidationStatus)
 {
+    public IReadOnlyList<HalconVision.Domain.LoadedFileResource> LoadedResources { get; init; } = [];
+    internal static IEnumerable<string> ResourcePaths(string selected)
+    {
+        var path = Path.GetFullPath(selected);
+        var directory = System.IO.Directory.Exists(path) ? path : Path.GetDirectoryName(path)!;
+        return new[] { "manifest.json", "model.hdl", "preprocess.hdict", "classes.json", "checksums.json" }
+            .Select(name => Path.Combine(directory, name)).Where(File.Exists).ToArray();
+    }
     public string ModelPath => Path.Combine(DirectoryPath, "model.hdl");
     public string PreprocessPath => Path.Combine(DirectoryPath, "preprocess.hdict");
 

@@ -97,7 +97,7 @@ public sealed class HalconObjectDetectionExecutor(DlModelSessionCache? cache = n
                     ["objects"] = JsonSerializer.SerializeToElement(objects), ["count"] = JsonSerializer.SerializeToElement(objects.Length),
                     ["roiResults"] = JsonSerializer.SerializeToElement(results), ["decision"] = JsonSerializer.SerializeToElement(summary),
                     ["status"] = JsonSerializer.SerializeToElement(new { Code = objects.Length == 0 ? "EMPTY" : "DETECTED", Message = summary.Message }),
-                    ["modelInfo"] = JsonSerializer.SerializeToElement(new { directory = package.DirectoryPath, device = session.Runtime, deviceIndex = session.DeviceIndex,
+                    ["modelInfo"] = JsonSerializer.SerializeToElement(new { loadedResources = package.LoadedResources, directory = package.DirectoryPath, device = session.Runtime, deviceIndex = session.DeviceIndex,
                         roiCount = results.Count, cacheHit = lease.CacheHit, modelLoadMs = lease.LoadMilliseconds, inputWidth = session.DetectionWidth, inputHeight = session.DetectionHeight,
                         minimumConfidence = threshold, maxOverlap = overlap, maximum, inferenceMs = results.Sum(item => item.InferenceMilliseconds), elapsedMs = clock.Elapsed.TotalMilliseconds,
                         countPolicy = "逐ROI计数；重叠ROI可能重复计数", validationStatus = package.ValidationStatus })

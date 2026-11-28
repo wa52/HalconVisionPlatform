@@ -1,0 +1,71 @@
+{
+  "completed": 1,
+  "errors": [],
+  "roiPredictions": 6,
+  "confidence": 0.5,
+  "model": "D:\\AiProjects\\HalconTrainingPlatform\\models\\detection\\\u7ED3\u679C\\run_20261018_222050_5a0b4207",
+  "sourceProject": "D:\\AiProjects\\HalconVisionPlatform\\artifacts\\classification-original-trial\\\u539F\u56FE\u516D\u4F4D\u7F6E\u5206\u7C7B.hvproj",
+  "cacheAfterClear": 0,
+  "projectRoundTrip": true,
+  "lifecycle": {
+    "cancelBeforeRun": true,
+    "emptyClearsOldObjects": true,
+    "thresholdResetOnCachedModel": true,
+    "cachedLoadIdentityPreserved": true,
+    "failureNoStaleOutputAndEvictsSession": true,
+    "cacheCleared": true
+  },
+  "averageWallMs": 2737.6221,
+  "steadyWallMs": 0,
+  "groups": [
+    {
+      "roi": "P1",
+      "count": 1,
+      "decisions": {
+        "NOT_DETECTED": 1
+      },
+      "accepted": 0
+    },
+    {
+      "roi": "P2",
+      "count": 1,
+      "decisions": {
+        "OK": 1
+      },
+      "accepted": 1
+    },
+    {
+      "roi": "P3",
+      "count": 1,
+      "decisions": {
+        "OK": 1
+      },
+      "accepted": 1
+    },
+    {
+      "roi": "P4",
+      "count": 1,
+      "decisions": {
+        "NOT_DETECTED": 1
+      },
+      "accepted": 0
+    },
+    {
+      "roi": "P5",
+      "count": 1,
+      "decisions": {
+        "OK": 1
+      },
+      "accepted": 1
+    },
+    {
+      "roi": "P6",
+      "count": 1,
+      "decisions": {
+        "OK": 1
+      },
+      "accepted": 1
+    }
+  ],
+  "note": "\u5B9E\u9645\u8282\u70B9\u94FE\u8DEF\u4E0EROI\u7ED3\u679C\uFF0C\u4E0D\u662F\u72EC\u7ACB\u7CBE\u5EA6\u62A5\u544A\uFF1B\u53EF\u80FD\u5305\u542B\u8BAD\u7EC3\u540C\u6E90\u56FE\u3002"
+}

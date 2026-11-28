@@ -259,12 +259,15 @@ public sealed class HalconImageReadExecutor : INodeExecutor
         HImage? image = null;
         var width = 0;
         var height = 0;
+        var loadedResources = new List<HalconVision.Domain.LoadedFileResource>();
         try
         {
             foreach (var imagePath in imagePaths)
             {
                 context.CancellationToken.ThrowIfCancellationRequested();
+                using var fileLease = LoadedFileLease.Open([imagePath], context.CancellationToken);
                 using var item = new HImage(imagePath);
+                loadedResources.AddRange(fileLease.Files);
                 if (image is null)
                 {
                     item.GetImageSize(out width, out height);
@@ -280,7 +283,7 @@ public sealed class HalconImageReadExecutor : INodeExecutor
             context.Log($"HALCON ReadImage：读取 {imagePaths.Length} 张图像（{width} × {height}）。");
             var serialized = new Dictionary<string, JsonElement>
             {
-                ["image"] = JsonSerializer.SerializeToElement(new { source = fullPath, paths = imagePaths, count = imagePaths.Length, width, height })
+                ["image"] = JsonSerializer.SerializeToElement(new { source = fullPath, paths = imagePaths, count = imagePaths.Length, width, height, loadedResources })
             };
             var runtime = new Dictionary<string, object?> { ["image"] = image };
             image = null;

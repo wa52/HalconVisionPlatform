@@ -58,7 +58,8 @@ public static class ArchiveResourceFingerprints
     public static string Verify(ArchiveResourceFingerprint resource)
     {
         if (resource.Sha256 is null) return "未记录指纹，不能验证";
-        if (resource.Length is null or < 0 or > MaximumTotalBytes) return "指纹大小无效";
+        if (resource.Length is null or < 0) return "指纹大小无效";
+        if (resource.Length > MaximumTotalBytes) return "超过校验读取预算";
         if (!System.IO.Path.IsPathFullyQualified(resource.Path)) return "路径无效";
         try
         {

@@ -53,6 +53,7 @@ internal static class Program
             using var jsonl = new StreamWriter(Path.Combine(output, "results.jsonl"));
             csv.WriteLine("图像,ROI,期望类别,判定,接受目标数,候选数,最高类别,最高得分,推理毫秒");
             var all = new List<RoiObjectDetectionResult>(); var errors = new List<object>(); var timings = new List<double>(); var completed = 0;
+            LoadedFileResource[]? firstLoadedFiles = null;
             foreach (var file in chosen)
             {
                 var input = reader with { Parameters = new(reader.Parameters) { ["path"] = JsonSerializer.SerializeToElement(file) } };
@@ -61,6 +62,14 @@ internal static class Program
                 {
                     if (run.Status != WorkflowRunStatus.Success) throw new InvalidOperationException(string.Join(Environment.NewLine, run.Errors.Concat(run.NodeResults.Where(n => n.Error is not null).Select(n => n.Error))));
                     var result = run.NodeResults.Single(n => n.NodeId == detector.Id);
+                    var loadedFiles=result.Outputs["modelInfo"].GetProperty("loadedResources").Deserialize<LoadedFileResource[]>()!;
+                    if (!loadedFiles.Any(f=>Path.GetFileName(f.Path)=="model.hdl") || loadedFiles.Any(f=>f.Sha256.Length!=64))
+                        throw new InvalidDataException("模型未输出有效的加载资源身份。");
+                    firstLoadedFiles ??= loadedFiles;
+                    var archiveStore=new WorkflowRunArchiveStore();
+                    var archive=archiveStore.Read(archiveStore.Save(Path.Combine(output,"archives"),Guid.NewGuid(),"加载身份验证",flow with{Nodes=[input,detector]},run));
+                    if(archive.ExecutionResources?.Count!=loadedFiles.Length+1 || archive.Resources?.Count!=0)
+                        throw new InvalidDataException("真实图像/模型加载身份未进入归档。");
                     var rows = result.Outputs["roiResults"].Deserialize<List<RoiObjectDetectionResult>>()!;
                     if (rows.Count != rois.Count(r => r.Enabled)) throw new InvalidDataException("ROI 数量不一致。");
                     foreach (var row in rows)
@@ -103,6 +112,7 @@ internal static class Program
             {
                 var value = reset.NodeResults.Single(n => n.NodeId == detector.Id);
                 lifecycle["thresholdResetOnCachedModel"] = reset.Status == WorkflowRunStatus.Success && value.Outputs["count"].GetInt32() > 0 && value.Outputs["modelInfo"].GetProperty("cacheHit").GetBoolean();
+                lifecycle["cachedLoadIdentityPreserved"] = value.Outputs["modelInfo"].GetProperty("loadedResources").Deserialize<LoadedFileResource[]>()!.SequenceEqual(firstLoadedFiles!);
             }
             var invalid = detector with { Parameters = new(detector.Parameters) { ["expectedClass"] = JsonSerializer.SerializeToElement("__invalid_class_for_lifecycle__") } };
             using (var failed = engine.RunAsync(flow with { Nodes = [firstInput, invalid] }).GetAwaiter().GetResult())

@@ -112,7 +112,7 @@ public sealed class HalconSemanticSegmentationExecutor(DlModelSessionCache? cach
                     ["objects"] = JsonSerializer.SerializeToElement(objects), ["classes"] = JsonSerializer.SerializeToElement(classes),
                     ["roiResults"] = JsonSerializer.SerializeToElement(results), ["status"] = JsonSerializer.SerializeToElement(statusAll),
                     ["roi"] = JsonSerializer.SerializeToElement(results.Count == 1 ? results[0].Bounds : null),
-                    ["modelInfo"] = JsonSerializer.SerializeToElement(new { directory = package.DirectoryPath, device = session.Runtime,
+                    ["modelInfo"] = JsonSerializer.SerializeToElement(new { loadedResources = package.LoadedResources, directory = package.DirectoryPath, device = session.Runtime,
                         deviceIndex = session.DeviceIndex, roiCount = results.Count, cacheHit = lease.CacheHit, modelLoadMs = lease.LoadMilliseconds,
                         inferenceMs = results.Sum(item => item.InferenceMilliseconds), elapsedMs = clock.Elapsed.TotalMilliseconds })
                 };
