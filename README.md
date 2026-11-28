@@ -141,3 +141,5 @@ powershell -NoProfile -File tools/InstallDesktop.ps1 -PublishedDirectory artifac
 - [同图叠加验收](docs/evidence/overlay-display.md)
 - [UI 与生命周期验收](docs/evidence/ui-lifecycle-20261012.md)
 - [HALCON 独立调用证据](docs/evidence/HALCON_SMOKE_TEST.md)
+
+2026-11-28：自动归档新增资源文件指纹基础，记录原图、模板及模型包的归档时 SHA256 和不可读取状态；不是执行字节证明，不打包文件。详见 [资源指纹及验证范围](docs/ARCHIVE_RESOURCE_FINGERPRINTS.md)。

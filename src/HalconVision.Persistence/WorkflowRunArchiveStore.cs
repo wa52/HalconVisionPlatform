@@ -10,7 +10,8 @@ public sealed record ArchivedWorkflowRun(int SchemaVersion, DateTime ArchivedAtU
     Guid ProjectId, string ProjectName, FlowDocument Flow, Guid RunId,
     DateTime StartedAtUtc, DateTime EndedAtUtc, WorkflowRunStatus Status,
     IReadOnlyList<NodeExecutionResult> NodeResults, IReadOnlyList<string> Errors,
-    IReadOnlyList<string> Logs, ProductInspectionResult? Inspection);
+    IReadOnlyList<string> Logs, ProductInspectionResult? Inspection,
+    IReadOnlyList<ArchiveResourceFingerprint>? Resources = null);
 
 /// <summary>Versioned managed snapshots. Native runtime outputs are deliberately outside the contract.</summary>
 public sealed class WorkflowRunArchiveStore
@@ -27,6 +28,7 @@ public sealed class WorkflowRunArchiveStore
             run.StartedAtUtc, run.EndedAtUtc, run.Status, run.NodeResults, run.Errors, run.Logs, run.Inspection);
         if (run.FlowId != flow.Id) throw new InvalidDataException("归档流程与执行结果不一致。");
         Validate(snapshot);
+        snapshot = snapshot with { Resources = ArchiveResourceFingerprints.Capture(flow) };
         var data = JsonSerializer.Serialize(snapshot, Options);
         var hash = Convert.ToHexString(SHA256.HashData(Encoding.UTF8.GetBytes(data)));
         var bytes = JsonSerializer.SerializeToUtf8Bytes(new Envelope(1, hash, data), Options);
@@ -79,5 +81,10 @@ public sealed class WorkflowRunArchiveStore
             throw new InvalidDataException("归档节点结果与流程不一致或执行尚未完成。");
         if (snapshot.Inspection is { } inspection && (inspection.RunId != snapshot.RunId || inspection.FlowId != snapshot.Flow.Id))
             throw new InvalidDataException("归档产品判定与本轮身份不一致。");
+        if (snapshot.Resources is { } resources && resources.Any(r => r is null || !nodeIds.Contains(r.NodeId) ||
+            string.IsNullOrWhiteSpace(r.Path) || string.IsNullOrWhiteSpace(r.Role) || string.IsNullOrWhiteSpace(r.Status) ||
+            r.Length is < 0 || (r.Sha256 is not null && (r.Length is null or > ArchiveResourceFingerprints.MaximumTotalBytes ||
+                r.Sha256.Length != 64 || r.Sha256.Any(c => !Uri.IsHexDigit(c))))))
+            throw new InvalidDataException("归档资源指纹无效。");
     }
 }

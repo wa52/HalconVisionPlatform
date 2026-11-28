@@ -33,6 +33,36 @@ try
         Reject(()=>store.Save(root,project,"检查项目",flow,run with{NodeResults=[run.NodeResults[0] with{Status=NodeExecutionStatus.Running}]}),"未完成节点拒绝");
     }
     var damaged=Path.Combine(root,"damaged.json");File.WriteAllText(damaged,"{");Reject(()=>store.Read(damaged),"坏JSON拒绝");
+    var original=Path.Combine(root,"原图.bin"); File.WriteAllText(original,"first");
+    var imageNode=new NodeInstance { TypeId="halcon.image-read", Parameters=new(){{"path",JsonSerializer.SerializeToElement(original)}} };
+    var resourceFlow=flow with { Nodes=[imageNode] };
+    var fingerprints=ArchiveResourceFingerprints.Capture(resourceFlow);
+    Check(fingerprints.Count==1 && fingerprints[0].Status=="已记录" && ArchiveResourceFingerprints.Verify(fingerprints[0])=="一致","原图指纹记录与验证");
+    File.WriteAllText(original,"other");
+    Check(ArchiveResourceFingerprints.Verify(fingerprints[0])=="文件已变化","相同长度内容替换可发现");
+    File.Delete(original);
+    Check(ArchiveResourceFingerprints.Verify(fingerprints[0]).StartsWith("不可读取"),"原图缺失可发现");
+    Check(ArchiveResourceFingerprints.Capture(resourceFlow)[0].Sha256 is null,"缺失资源不伪造指纹");
+    imageNode.Parameters["path"]=JsonSerializer.SerializeToElement("relative.png");
+    Check(ArchiveResourceFingerprints.Capture(resourceFlow)[0].Status=="相对路径未解析","相对路径不依赖当前工作目录");
+    imageNode.Parameters["path"]=JsonSerializer.SerializeToElement(root);
+    Check(ArchiveResourceFingerprints.Capture(resourceFlow)[0].Status=="目录未展开","不擅自选取文件夹第一张");
+    Check(ArchiveResourceFingerprints.Capture(resourceFlow with{Nodes=[imageNode with{Enabled=false}]}).Count==0,"禁用节点不读取资源");
+    var large=Path.Combine(root,"large.bin");
+    using(var stream=File.Create(large)) stream.SetLength(ArchiveResourceFingerprints.MaximumTotalBytes+1);
+    imageNode.Parameters["path"]=JsonSerializer.SerializeToElement(large);
+    Check(ArchiveResourceFingerprints.Capture(resourceFlow)[0].Status=="超过本轮指纹读取预算","超大资源预算拒绝");
+    File.Delete(large);
+    var modelNode=new NodeInstance{TypeId="halcon.classification",Parameters=new(){{"modelPackage",JsonSerializer.SerializeToElement(Path.Combine(root,"model.hdl"))}}};
+    File.WriteAllText(Path.Combine(root,"model.hdl"),"model");
+    var modelResources=ArchiveResourceFingerprints.Capture(flow with{Nodes=[modelNode]});
+    Check(modelResources.Count==5 && modelResources.Single(x=>Path.GetFileName(x.Path)=="model.hdl").Sha256 is not null,"模型入口解析固定资源且记录缺失成员");
+    imageNode.Parameters["path"]=JsonSerializer.SerializeToElement(Path.Combine(root,"missing.png"));
+    using(var resourceRun=new WorkflowExecutionRun(Guid.NewGuid(),resourceFlow.Id,now,now,WorkflowRunStatus.Success,[],[],[]))
+    {
+        var saved=store.Read(store.Save(root,project,"资源测试",resourceFlow,resourceRun));
+        Check(saved.Resources?.Count==1 && saved.Resources[0].Sha256 is null,"资源状态随归档保存恢复且不阻断记录");
+    }
     Check(!Directory.GetFiles(root,"*.tmp").Any(),"没有残留临时文件");
     File.WriteAllText(Path.Combine(root,"summary.json"),JsonSerializer.Serialize(new{count=checks.Count,checks},new JsonSerializerOptions{WriteIndented=true}));
     Console.WriteLine($"PASS {checks.Count} 项归档检查");return 0;

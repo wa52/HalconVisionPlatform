@@ -18,3 +18,5 @@ dotnet tools/HalconRunArchiveTrial/bin/Release/net8.0/HalconRunArchiveTrial.dll 
 ```
 
 后续仍需原图/模型哈希与资源保留、全局检索和复现入口，以及真实磁盘故障与现场验收。当前不是完整的生产追溯方案。
+
+2026-11-28：已增加归档时资源指纹及校验 API，参见 [当前范围](ARCHIVE_RESOURCE_FINGERPRINTS.md)。文件保留、执行实际字节关联和资源校验 UI 仍未完成。
