@@ -119,6 +119,7 @@ public sealed class WorkflowWorkspaceViewModel : ObservableModel
         {
             if (_selectedFlow is not null) _selectedFlow.PropertyChanged -= InspectionConfiguration_Changed;
             Set(ref _selectedFlow, value);
+            Raise(nameof(PerformanceDetails));
             if (_selectedFlow is not null) _selectedFlow.PropertyChanged += InspectionConfiguration_Changed;
             RefreshProductVerdict();
         }
@@ -131,6 +132,37 @@ public sealed class WorkflowWorkspaceViewModel : ObservableModel
     public bool IsRunning => _runCancellation is not null;
     private string _archiveStatus = "自动归档未启用";
     public string ArchiveStatus { get => _archiveStatus; private set => Set(ref _archiveStatus, value); }
+    private const int PerformanceWindow = 100;
+    private readonly Queue<double> _engineSamples = new();
+    private (Guid Project, Guid Flow, string? Configuration) _performanceKey;
+    private string _performanceDetails = "";
+    public string PerformanceDetails => Workspace?.Project.Id == _performanceKey.Project && SelectedFlow?.Id == _performanceKey.Flow
+        ? _performanceDetails : "运行当前流程后查看性能数据。";
+
+    private void RecordPerformance(Guid projectId, WorkflowExecutionRun run, double engineMs, double? archiveMs, bool archiveOk)
+    {
+        var key = (projectId, run.FlowId, run.Inspection?.ConfigurationIdentity);
+        if (_performanceKey != key)
+        {
+            _performanceKey = key;
+            _engineSamples.Clear();
+        }
+        if (run.Status == WorkflowRunStatus.Success)
+        {
+            if (_engineSamples.Count == PerformanceWindow) _engineSamples.Dequeue();
+            _engineSamples.Enqueue(engineMs);
+        }
+
+        var slowest = run.NodeResults.Where(node => node.Status is NodeExecutionStatus.Success or NodeExecutionStatus.Failed)
+            .MaxBy(node => node.ElapsedMilliseconds);
+        var sorted = _engineSamples.Order().ToArray();
+        var p95 = sorted.Length == 0 ? "—" : $"{sorted[(int)Math.Ceiling(sorted.Length * .95) - 1]:F2} ms";
+        var archive = archiveMs is null ? "未启用" : $"{archiveMs:F2} ms{(archiveOk ? "" : "（失败）")}";
+        var slowestText = slowest is null ? "—" : $"{slowest.NodeName} · {slowest.ElapsedMilliseconds:F2} ms";
+        _performanceDetails = $"本轮引擎   {engineMs:F2} ms     归档   {archive}\n最慢节点   {slowestText}\n同配置 P95   {p95}（{sorted.Length} 轮成功样本）";
+        Raise(nameof(PerformanceDetails));
+    }
+
     public bool ArchiveFailed { get; private set; }
     public void ConfigureRunArchive(RunArchiveSettings settings)
     {
@@ -507,19 +539,25 @@ public sealed class WorkflowWorkspaceViewModel : ObservableModel
             ArchiveFailed = false;
             ArchiveStatus = archiveSettings.Enabled && fullRun ? "等待本轮归档" : fullRun ? "自动归档未启用" : "上游调试不归档";
             string? archiveError = null; string? archivePath = null;
+            double engineMs = 0; double? archiveMs = null;
             _activeRunTask = Task.Run(async () =>
             {
+                var timer = System.Diagnostics.Stopwatch.StartNew();
                 var completed = await _engine.RunAsync(snapshot, progress, token, configuration);
+                engineMs = timer.Elapsed.TotalMilliseconds;
                 if (archiveSettings.Enabled && fullRun)
                 {
+                    timer.Restart();
                     try { archivePath = new WorkflowRunArchiveStore().Save(archiveSettings.Directory, project.Id, project.Name, snapshot, completed); }
                     catch (Exception error) { archiveError = error.Message; }
+                    finally { archiveMs = timer.Elapsed.TotalMilliseconds; }
                 }
                 return completed;
             });
             var run = await _activeRunTask;
             if (archiveError is not null) { ArchiveFailed = true; ArchiveStatus = "归档失败：" + archiveError; Log(ArchiveStatus); }
             else if (archivePath is not null) { ArchiveStatus = "已归档：" + archivePath; Log(ArchiveStatus); }
+            if (fullRun && !_shuttingDown) RecordPerformance(project.Id, run, engineMs, archiveMs, archiveError is null);
             if (_shuttingDown) run.Dispose();
             return run;
         }

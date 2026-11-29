@@ -29,6 +29,12 @@ internal static class Program
             Check(new ProjectStore().OpenProject(path).Project.RunArchive==new RunArchiveSettings(true,folder),"设置随项目保存恢复");
             for(var i=0;i<3;i++){var task=vm.RunSelectedFlowAsync();Pump(task);vm.SetExecutionRun(task.Result);Check(!vm.ArchiveFailed&&Directory.GetFiles(folder,"*.run.json").Length==i+1,"完整轮自动归档 "+i);}
             var first=WorkflowArchiveHistory.ReadPage(folder,0);Check(first.Entries.Count==3&&first.Entries.All(e=>e.Run is not null),"历史读取真实运行归档");
+            var performanceTab = (TabItem)main.FindName("PerformanceTab");
+            performanceTab.IsSelected = true;
+            Dispatcher.CurrentDispatcher.Invoke(() => {}, DispatcherPriority.ApplicationIdle);
+            var performanceText = (TextBlock)main.FindName("PerformanceDetailsText");
+            Check(performanceText.Text.Contains("3 轮成功样本") && performanceText.Text.Contains(reader.DisplayName) &&
+                  performanceText.Text.Contains("归档") && performanceText.Text.Contains("P95"), "真实性能页绑定三轮样本及最慢节点");
             Check(first.Entries.All(e=>e.Run!.NodeResults[0].Outputs.ContainsKey("image")),"实际HALCON读图结果归档不持有图像句柄");
             var partial=vm.RunSelectedFlowAsync(flowOverride:vm.SelectedFlow!.Document with{Nodes=[]});Pump(partial);vm.SetExecutionRun(partial.Result);Check(Directory.GetFiles(folder,"*.run.json").Length==3,"仅上游调试不自动归档");
             Check(first.Entries.All(e=>e.Run!.ProjectId==vm.Workspace!.Project.Id),"项目身份保留");
@@ -39,6 +45,7 @@ internal static class Program
             using(var cancelled=new CancellationTokenSource()){cancelled.Cancel();var rejected=false;try{WorkflowArchiveHistory.ReadPage(folder,0,cancelled.Token);}catch(OperationCanceledException){rejected=true;}Check(rejected,"取消历史读取");}
             var blocker=Path.Combine(root,"blocked");File.WriteAllText(blocker,"not-a-directory");vm.ConfigureRunArchive(new(true,blocker));var failed=vm.RunSelectedFlowAsync();Pump(failed);vm.SetExecutionRun(failed.Result);
             Check(vm.ArchiveFailed&&vm.ArchiveStatus.Contains("失败"),"归档失败状态明确且不吞检测结果");
+            Check(vm.PerformanceDetails.Contains("（失败）"), "性能页标明归档计时失败");
             Check(vm.LastRun!.Id==failed.Result.Id,"失败后本轮检测结果保留");
             var sequenceFlow=vm.SelectedFlow!.Document with{Nodes=[reader with{Parameters=new(){{"path",JsonSerializer.SerializeToElement(root)}}}]};
             new ProjectStore().SaveProject(vm.Workspace!,[sequenceFlow]);vm.OpenProject(path);vm.ConfigureRunArchive(new(true,blocker));
