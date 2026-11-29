@@ -307,9 +307,9 @@ public sealed class HalconImageReadExecutor : INodeExecutor
         ".bmp" or ".png" or ".jpg" or ".jpeg" or ".tif" or ".tiff" or ".jp2";
 }
 
-public sealed class HalconThresholdExecutor : INodeExecutor
+public sealed class HalconThresholdExecutor(string typeId = HalconNodeProvider.Threshold) : INodeExecutor
 {
-    public string TypeId => HalconNodeProvider.Threshold;
+    public string TypeId => typeId;
     public int Version => 1;
 
     public ValueTask<NodeExecutionOutput> ExecuteAsync(NodeExecutionContext context)
@@ -318,8 +318,9 @@ public sealed class HalconThresholdExecutor : INodeExecutor
         if (context.RuntimeInputs is null || !context.RuntimeInputs.TryGetValue("image", out var input) || input is not HImage image)
             throw new InvalidDataException("输入端口 Image 未收到 HALCON HImage。请连接“读取图像”节点。");
 
-        var minimum = ReadNumber(context.Node, "minimum");
-        var maximum = ReadNumber(context.Node, "maximum");
+        var fixedThreshold = TypeId == HalconNodeProvider.Threshold;
+        var minimum = fixedThreshold ? ReadNumber(context.Node, "minimum") : 0;
+        var maximum = fixedThreshold ? ReadNumber(context.Node, "maximum") : 0;
         if (minimum > maximum) throw new InvalidDataException("灰度下限不能大于灰度上限。");
 
         using var channelCountTuple = image.CountChannels();
@@ -334,13 +335,44 @@ public sealed class HalconThresholdExecutor : INodeExecutor
         using var scopeRegion = bounds is null ? null : new HRegion(bounds.RowBegin, bounds.ColumnBegin, bounds.RowEnd, bounds.ColumnEnd);
         if (bounds is not null) ValidRegionGuard.Require(context, image, [bounds]);
         using var scoped = scopeRegion is null ? null : thresholdInput.ReduceDomain(scopeRegion);
-        HRegion? region = (scoped ?? thresholdInput).Threshold(minimum, maximum);
+        int? usedThreshold = null;
+        HRegion Segment()
+        {
+            var target = scoped ?? thresholdInput;
+            if (fixedThreshold) return target.Threshold(minimum, maximum);
+            if (image.CountObj() != 1) throw new InvalidDataException("请使用连续运行逐张处理图像。");
+            using var pixelType = thresholdInput.GetImageType();
+            if (pixelType.S is not ("byte" or "uint2")) throw new InvalidDataException("自动和动态阈值支持 byte 或 uint2 图像。");
+            var polarity = "light";
+            if (context.Node.Parameters.TryGetValue("bright", out var bright))
+                polarity = bright.ValueKind switch { JsonValueKind.True => "light", JsonValueKind.False => "dark",
+                    _ => throw new InvalidDataException("亮目标设置无效。") };
+            if (TypeId == AdaptiveThresholdNodes.Automatic)
+            {
+                var result = target.BinaryThreshold("max_separability", polarity, out int threshold);
+                usedThreshold = threshold;
+                return result;
+            }
+            var size = ReadNumber(context.Node, "windowSize");
+            var offset = ReadNumber(context.Node, "offset");
+            if (size < 3 || size > 99 || size % 2 != 1 || offset <= 0 || offset > 65535)
+                throw new InvalidDataException("动态阈值窗口须为 3–99 的奇数，灰度差须大于 0 且不超过 65535。");
+            using var domain = thresholdInput.GetDomain();
+            using var full = new HRegion(0d, 0d, dimensions.Height - 1d, dimensions.Width - 1d);
+            using var missing = full.Difference(domain);
+            if (missing.AreaCenter(out double _, out double _) != 0)
+                throw new InvalidDataException("动态阈值需要完整上游图像域以计算局部均值。");
+            using var background = thresholdInput.MeanImage((int)size, (int)size);
+            return target.DynThreshold(background, offset, polarity);
+        }
+        HRegion? region = Segment();
         try
         {
         var count = region.CountObj();
         using var areas = region.AreaCenter(out HTuple rows, out HTuple columns); using var rowsScope = rows; using var colsScope = columns;
         using var realAreas = areas.TupleReal();
-        context.Log(channelCount == 3
+        context.CancellationToken.ThrowIfCancellationRequested();
+        context.Log(!fixedThreshold ? $"HALCON {TypeId}：生成 {count} 个区域对象。" : channelCount == 3
             ? $"HALCON Rgb1ToGray + Threshold({minimum:G}, {maximum:G})：生成 {count} 个区域对象。"
             : $"HALCON Threshold({minimum:G}, {maximum:G})：生成 {count} 个区域对象。");
         var serialized = new Dictionary<string, JsonElement>
@@ -348,6 +380,8 @@ public sealed class HalconThresholdExecutor : INodeExecutor
             ["region"] = JsonSerializer.SerializeToElement(new { objectCount = count, minimum, maximum, width = dimensions.Width, height = dimensions.Height }),
             ["area"] = JsonSerializer.SerializeToElement(realAreas.DArr.Sum())
         };
+        if (!fixedThreshold)
+            serialized["region"] = JsonSerializer.SerializeToElement(new { objectCount = count, width = dimensions.Width, height = dimensions.Height, method = TypeId, usedThreshold });
         var runtime = new Dictionary<string, object?> { ["region"] = region };
         region = null;
         return ValueTask.FromResult(new NodeExecutionOutput(serialized, runtime));

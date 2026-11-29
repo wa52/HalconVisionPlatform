@@ -1,4 +1,4 @@
-﻿using System.Collections.ObjectModel;
+using System.Collections.ObjectModel;
 using System.ComponentModel;
 using System.Globalization;
 using System.IO;
@@ -52,6 +52,7 @@ public sealed class WorkflowWorkspaceViewModel : ObservableModel
             new HalconQuickMatchExecutor(_matchModels), new HalconPositionCorrectionExecutor()
         ]);
         registry.Register(new HalconCircleNodeProvider(), [new HalconCircleFindExecutor()]);
+        registry.Register(new AdaptiveThresholdNodes(), [new HalconThresholdExecutor(AdaptiveThresholdNodes.Automatic), new HalconThresholdExecutor(AdaptiveThresholdNodes.Dynamic)]);
         registry.Register(new HalconMorphologyNodeProvider(), [new HalconMorphologyExecutor()]);
         registry.Register(new HalconPreprocessingNodeProvider(), [new HalconGrayscaleExecutor(), new HalconMeanFilterExecutor()]);
         registry.Register(new HalconCirclePairNodeProvider(), [new HalconCirclePairExecutor()]);

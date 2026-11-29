@@ -56,6 +56,29 @@ try
         Check(run.Status==WorkflowRunStatus.Success&&run.NodeResults.Last().Outputs["objects"].GetArrayLength()==2,"实际读图二值化Blob特征链通过");
         var objects=run.RuntimeOutputs!.Values.SelectMany(v=>v.Values).OfType<HObject>().ToArray();run.Dispose();Check(objects.All(o=>!o.IsInitialized()),"流程原生资源整体释放");
     }
+    registry.Register(new AdaptiveThresholdNodes(),
+        [new HalconThresholdExecutor(AdaptiveThresholdNodes.Automatic), new HalconThresholdExecutor(AdaptiveThresholdNodes.Dynamic)]);
+    foreach (var type in new[] { AdaptiveThresholdNodes.Automatic, AdaptiveThresholdNodes.Dynamic })
+    {
+        var parameters = new Dictionary<string, JsonElement> { ["bright"] = J(true),
+            ["windowSize"] = J(31), ["offset"] = J(10), ["roi"] = J("8,15,22,42") };
+        var thresholdFlow = flow with { Nodes = [reader, threshold with { TypeId = type, Parameters = parameters }, node] };
+        using var test = await engine.RunAsync(thresholdFlow);
+        Check(test.Status == WorkflowRunStatus.Success, type + " 接入 Blob：" + string.Join("；", test.Errors));
+        var detected = test.NodeResults.Last().Outputs["objects"].Deserialize<BlobFeature[]>()!;
+        Check(detected.Length == 1 && detected[0].Bounds.RowBegin == 10 && detected[0].Bounds.ColumnEnd == 39,
+            type + " 仅分割 ROI 内的目标且保持原坐标");
+        if (type == AdaptiveThresholdNodes.Automatic)
+            Check(test.NodeResults.Single(r => r.NodeId == threshold.Id).Outputs["region"].GetProperty("usedThreshold").TryGetInt32(out _),
+                "自动阈值记录实际灰度分界");
+        else
+        {
+            parameters["windowSize"] = J(4);
+            using var invalid = await engine.RunAsync(thresholdFlow);
+            Check(invalid.Status == WorkflowRunStatus.Failed && invalid.NodeResults.Last().Status == NodeExecutionStatus.Skipped,
+                "非法动态窗口阻断下游 Blob");
+        }
+    }
     var store=new ProjectStore();var workspace=store.CreateProject(Path.Combine(root,"Blob特征.hvproj"),"Blob 特征验证");store.SaveProject(workspace,[flow]);Check(store.OpenProject(workspace.ProjectFilePath).Project.Flows.Single().Nodes.Last().Parameters["sortBy"].GetString()=="area-desc","排序筛选参数接线保存恢复");
     File.WriteAllText(Path.Combine(root,"summary.json"),JsonSerializer.Serialize(new{count=checks.Count,checks},new JsonSerializerOptions{WriteIndented=true}));Console.WriteLine($"PASS {checks.Count} 项Blob特征检查");return 0;
 }

@@ -36,7 +36,7 @@ public sealed class CatalogNodeIconConverter : IValueConverter
         "halcon.straight-line-find" => Line, "halcon.circle-find" => Circle,
         "halcon.line-pair-measure" or "halcon.line-circle-measure" or "halcon.circle-pair-measure" => Distance,
         "halcon.semantic-segmentation" => Segment, "halcon.classification" => Classify,
-        "halcon.object-detection" => Detect, "halcon.threshold" => Threshold,
+        "halcon.object-detection" => Detect, "halcon.threshold" or "halcon.automatic-threshold" or "halcon.dynamic-threshold" => Threshold,
         "halcon.region-morphology" => Blob,
         "halcon.grayscale" => Threshold, "halcon.mean-filter" => Segment,
         "halcon.blob-analysis" => Blob, "halcon.pixel-scale" or "halcon.length-to-mm" => Scale,

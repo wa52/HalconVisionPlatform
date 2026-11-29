@@ -897,7 +897,7 @@ public partial class MainWindow : Window
         FinishRoiDrawing();
         if (
             _vm.SelectedFlow?.SelectedNode is not { } lineNode ||
-            lineNode.TypeId is not (HalconNodeProvider.StraightLineFind or HalconNodeProvider.SemanticSegmentation or HalconNodeProvider.Classification or HalconNodeProvider.ObjectDetection or HalconNodeProvider.QuickMatch or HalconNodeProvider.Threshold or HalconCircleNodeProvider.CircleFind)) return;
+            lineNode.TypeId is not (HalconNodeProvider.StraightLineFind or HalconNodeProvider.SemanticSegmentation or HalconNodeProvider.Classification or HalconNodeProvider.ObjectDetection or HalconNodeProvider.QuickMatch or HalconNodeProvider.Threshold or AdaptiveThresholdNodes.Automatic or AdaptiveThresholdNodes.Dynamic or HalconCircleNodeProvider.CircleFind)) return;
         var flow = _vm.SelectedFlow;
         var templateDrawing = lineNode.TypeId == HalconNodeProvider.QuickMatch && parameter.Definition.Id == "templateRoi";
         var edge = flow.Document.Edges.FirstOrDefault(item => item.ToNodeId == lineNode.Id && item.ToPortId == "image");
