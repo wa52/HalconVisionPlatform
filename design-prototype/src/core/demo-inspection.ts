@@ -9,7 +9,7 @@ import {
   type Flow,
   type Frame,
 } from './model'
-import { locations, width, height } from './fixtures'
+import { locations, width, height, demoModels } from './fixtures'
 import { referenceKey } from './graph'
 
 export type Values = Record<string, unknown>
@@ -29,6 +29,7 @@ export const knownInserts = locations.map(([x, y], i) => ({
 export function deepLearning(n: Step, regions: Region[], missing: boolean): Simulated {
   const p = n.params
   if (!p.modelPackage) throw Error('请选择演示模型配置')
+  if (!demoModels[n.kind]?.includes(String(p.modelPackage))) throw Error('仅登记了外部模型名称，未加载权重。请选择演示模型后运行。')
   if (p.ngClassPrefix === '') throw Error('NG 类别前缀不能为空')
   const modelInfo = {
     model: p.modelPackage,

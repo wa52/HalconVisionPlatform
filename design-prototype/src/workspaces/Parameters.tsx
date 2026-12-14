@@ -73,7 +73,7 @@ function InputFiles({n}:{n:Step}){
     <span className="annotation">{files?files.length+' 张 · 按文件名逐轮读取。本机图片供预览与范围编辑，不附加模拟识别结果。':'内置图像可用顶部演示菜单切换，设备与推理均为模拟。'}</span>
   </Section>
 }
-export const demoModels:Record<string,string[]>={'object-detection':['FL-06 / Brass Insert','FL-06 / Insert by position'],'classification':['FL-06 / Finish'],'semantic-segmentation':['FL-06 / Surface']}
+import {demoModels} from '../core/fixtures'
 export function ModelBinding({n}:{n:Step}){
   const p=n.params,items=demoModels[n.kind]
   const select=(value:string)=>param(n.id,'modelPackage',value)
@@ -103,7 +103,7 @@ function Controls({n}:{n:Step}){
   if(n.kind==='image-read')return <InputFiles n={n}/>
   if(n.kind==='camera-capture')return <><Section title="采集通道"><span className="resource-strip"><Camera size={16}/>{String(p.interface)} · {String(p.device)}</span>
     <Btn tip="配置模拟采集接口和设备" className="outline" icon={ArrowUpRight} onClick={()=>{set({settingsTab:'相机采集'});navigate('settings')}}>配置相机</Btn>
-    <span className="annotation">{camera.connected?'设备已连接 · 模拟':'尚未连接'}</span></Section>{group(['grabTimeoutMs'],'取像设置')}</>
+    <span className="annotation">{camera.connected&&camera.device===p.device&&camera.adapter===p.interface?'设备已连接 · 模拟':'尚未连接当前设备'} · 超时 {String(p.grabTimeoutMs)} ms</span></Section></>
   if(n.kind in demoModels)return <>
     <ModelBinding n={n}/>
     {group(['minimumConfidence','expectedClass','minimumCount','maximumCount','targetClassIds','backgroundClassIds','minimumArea','maximumArea'],'检测条件')}

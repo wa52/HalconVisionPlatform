@@ -16,6 +16,7 @@ import {
 } from './model'
 import { referenceKey } from './graph'
 
+export const demoModels:Record<string,string[]>={'object-detection':['FL-06 / Brass Insert','FL-06 / Insert by position'],'classification':['FL-06 / Finish'],'semantic-segmentation':['FL-06 / Surface']}
 export const width = 1536,
   height = 1024
 export const bore = { x: 547, y: 282, w: 438, h: 440 }

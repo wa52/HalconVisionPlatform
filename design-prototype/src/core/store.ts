@@ -403,3 +403,12 @@ export function openTemplate(n: Step) {
   navigate('image')
   set({ draw: { node: n.id, key: 'templateRoi', name: '绘制模板', sourceIdentity: signature(current()) } })
 }
+
+export async function reloadHistory() {
+  const {project}=read()
+  const entries=await readArchive(project)
+  if(read().project.id!==project.id)return
+  const index=new Map(entries.map(e=>[e.run.id,e]))
+  for(const e of read().archive)if(!index.has(e.run.id))index.set(e.run.id,e)
+  set({archive:[...index.values()].sort((a,b)=>b.run.at.localeCompare(a.run.at))})
+}

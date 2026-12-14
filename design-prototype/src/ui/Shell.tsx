@@ -98,7 +98,7 @@ export function useKeys(){
       if(cmd&&e.key.toLowerCase()==='s'){e.preventDefault();void persist().catch(showError);return}
       if(editing)return
       if(['F5','F6','F7'].includes(e.key)){e.preventDefault();if(e.key==='F7')stop();else start(e.key==='F6');return}
-      if(s.page==='graph'||s.page==='image'||s.page==='tasks'){
+      if(s.page==='graph'||s.page==='image'||s.page==='tasks'||s.page==='settings'){
         if(cmd&&['z','y'].includes(e.key.toLowerCase())){e.preventDefault();history(e.shiftKey||e.key.toLowerCase()==='y')}
         else if(s.page==='graph'){
           if(cmd&&e.key.toLowerCase()==='c'&&!window.getSelection()?.toString()){e.preventDefault();copyNodes()}
