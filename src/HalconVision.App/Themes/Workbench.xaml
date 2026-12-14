@@ -1,21 +1,32 @@
 <ResourceDictionary xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
                     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
   <!-- Desktop engineering workbench: shared semantic tokens, not marketing-page styles. -->
-  <SolidColorBrush x:Key="WorkbenchCanvasBrush" Color="#EDF1F5"/>
+  <SolidColorBrush x:Key="WorkbenchCanvasBrush" Color="#ECF1F6"/>
   <SolidColorBrush x:Key="WorkbenchSurfaceBrush" Color="#FFFFFF"/>
-  <SolidColorBrush x:Key="WorkbenchRaisedBrush" Color="#F3F6F9"/>
+  <SolidColorBrush x:Key="WorkbenchRaisedBrush" Color="#F5F8FB"/>
   <SolidColorBrush x:Key="WorkbenchInputBrush" Color="#FFFFFF"/>
-  <SolidColorBrush x:Key="WorkbenchBorderBrush" Color="#D4DDE5"/>
-  <SolidColorBrush x:Key="WorkbenchTextBrush" Color="#192E41"/>
-  <SolidColorBrush x:Key="WorkbenchMutedBrush" Color="#516579"/>
-  <SolidColorBrush x:Key="WorkbenchAccentBrush" Color="#006B70"/>
-  <SolidColorBrush x:Key="WorkbenchSelectedBrush" Color="#D9EFEE"/>
+  <SolidColorBrush x:Key="WorkbenchBorderBrush" Color="#DCE4EC"/>
+  <SolidColorBrush x:Key="WorkbenchTextBrush" Color="#162B42"/>
+  <SolidColorBrush x:Key="WorkbenchMutedBrush" Color="#52677F"/>
+  <SolidColorBrush x:Key="WorkbenchAccentBrush" Color="#006F73"/>
+  <SolidColorBrush x:Key="WorkbenchSelectedBrush" Color="#DDF3F0"/>
   <SolidColorBrush x:Key="WorkbenchFocusBrush" Color="#007D88"/>
   <SolidColorBrush x:Key="WorkbenchHoverBrush" Color="#E6F2F4"/>
   <SolidColorBrush x:Key="WorkbenchErrorBrush" Color="#AD3229"/>
   <SolidColorBrush x:Key="WorkbenchWarningBrush" Color="#855000"/>
   <SolidColorBrush x:Key="WorkbenchSuccessBrush" Color="#166447"/>
-  <FontFamily x:Key="WorkbenchFont">Microsoft YaHei UI, Segoe UI</FontFamily>
+  <FontFamily x:Key="WorkbenchFont">Segoe UI Variable Text, Microsoft YaHei UI, Segoe UI</FontFamily>
+  <SolidColorBrush x:Key="WorkbenchCommandBrush" Color="#12263D"/>
+  <SolidColorBrush x:Key="WorkbenchSignalBrush" Color="#55E0CC"/>
+  <Style x:Key="PaneTitle" TargetType="TextBlock">
+    <Setter Property="FontSize" Value="15"/>
+    <Setter Property="FontWeight" Value="SemiBold"/>
+    <Setter Property="VerticalAlignment" Value="Center"/>
+    <Setter Property="Foreground" Value="{StaticResource WorkbenchTextBrush}"/>
+  </Style>
+  <Style x:Key="WindowHeading" TargetType="TextBlock" BasedOn="{StaticResource PaneTitle}">
+    <Setter Property="FontSize" Value="23"/>
+  </Style>
   <Style x:Key="WorkbenchFocusVisual" TargetType="Control">
     <Setter Property="Template"><Setter.Value><ControlTemplate>
       <Rectangle Margin="1" RadiusX="3" RadiusY="3" Stroke="{StaticResource WorkbenchFocusBrush}" StrokeThickness="2" IsHitTestVisible="False" SnapsToDevicePixels="True"/>
@@ -26,7 +37,7 @@
     <Setter Property="Background" Value="{StaticResource WorkbenchInputBrush}"/>
     <Setter Property="BorderBrush" Value="{StaticResource WorkbenchBorderBrush}"/>
     <Setter Property="BorderThickness" Value="1"/><Setter Property="Padding" Value="8,6"/>
-    <Setter Property="FontSize" Value="12"/><Setter Property="MinHeight" Value="30"/>
+    <Setter Property="FontSize" Value="13"/><Setter Property="MinHeight" Value="30"/>
     <Setter Property="CaretBrush" Value="{StaticResource WorkbenchFocusBrush}"/>
     <Setter Property="FocusVisualStyle" Value="{StaticResource WorkbenchFocusVisual}"/>
     <Style.Triggers>
@@ -39,7 +50,7 @@
     <Setter Property="Padding" Value="0"/><Setter Property="Margin" Value="6,0"/>
     <Setter Property="FocusVisualStyle" Value="{StaticResource WorkbenchFocusVisual}"/>
     <Setter Property="Template"><Setter.Value><ControlTemplate TargetType="ListBoxItem">
-      <Border x:Name="Card" Padding="12,5" CornerRadius="2" BorderThickness="2,0,0,0" BorderBrush="Transparent" Background="Transparent">
+      <Border x:Name="Card" Padding="14,6" CornerRadius="2" BorderThickness="2,0,0,0" BorderBrush="Transparent" Background="Transparent">
         <ContentPresenter/>
       </Border>
       <ControlTemplate.Triggers>
@@ -52,10 +63,10 @@
   <Style x:Key="WorkbenchCellText" TargetType="TextBlock">
     <Setter Property="VerticalAlignment" Value="Center"/><Setter Property="TextTrimming" Value="CharacterEllipsis"/>
     <Setter Property="ToolTip" Value="{Binding Text, RelativeSource={RelativeSource Self}}"/>
-    <Setter Property="FontSize" Value="12"/>
+    <Setter Property="FontSize" Value="13"/>
   </Style>
   <Style TargetType="DataGrid">
-    <Setter Property="FontSize" Value="12"/><Setter Property="MinRowHeight" Value="30"/>
+    <Setter Property="FontSize" Value="13"/><Setter Property="MinRowHeight" Value="32"/>
     <Setter Property="HeadersVisibility" Value="Column"/><Setter Property="CanUserAddRows" Value="False"/>
     <Setter Property="EnableRowVirtualization" Value="True"/><Setter Property="EnableColumnVirtualization" Value="True"/>
     <Setter Property="ScrollViewer.CanContentScroll" Value="True"/>
