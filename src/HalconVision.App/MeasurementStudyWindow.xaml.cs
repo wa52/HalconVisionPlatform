@@ -62,7 +62,7 @@ public partial class MeasurementStudyWindow : Window
             Feedback.Foreground = (System.Windows.Media.Brush)FindResource("WorkbenchTextBrush");
             SamplesGrid.ScrollIntoView(sample);
         }
-        catch (Exception ex) { Feedback.Text = ex.Message; Feedback.Foreground = System.Windows.Media.Brushes.Orange; }
+        catch (Exception ex) { Feedback.Text = ex.Message; Feedback.Foreground = WorkbenchColors.Warning; }
     }
     private void Export_Click(object sender, RoutedEventArgs e)
     {
@@ -70,7 +70,7 @@ public partial class MeasurementStudyWindow : Window
         var dialog = new SaveFileDialog { Title = "导出测量验证报告", Filter = "完整报告 (*.json)|*.json|表格报告 (*.csv)|*.csv", FileName = "测量验证", AddExtension = true };
         if (dialog.ShowDialog(this) != true) return;
         try { SaveReport(dialog.FileName); }
-        catch (Exception ex) { Feedback.Text = "导出失败，记录仍保留：" + ex.Message; Feedback.Foreground = System.Windows.Media.Brushes.Orange; }
+        catch (Exception ex) { Feedback.Text = "导出失败，记录仍保留：" + ex.Message; Feedback.Foreground = WorkbenchColors.Warning; }
     }
     private void SaveReport(string path)
     {

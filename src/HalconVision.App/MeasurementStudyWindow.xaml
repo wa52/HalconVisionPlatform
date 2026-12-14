@@ -10,20 +10,12 @@
    <ToggleButton Focusable="False" IsChecked="{Binding IsDropDownOpen,Mode=TwoWay,RelativeSource={RelativeSource TemplatedParent}}"><ToggleButton.Template><ControlTemplate TargetType="ToggleButton"><Border Background="Transparent"/></ControlTemplate></ToggleButton.Template></ToggleButton>
    <Popup x:Name="PART_Popup" Placement="Bottom" AllowsTransparency="True" IsOpen="{TemplateBinding IsDropDownOpen}" Focusable="False"><Border Background="{StaticResource WorkbenchInputBrush}" BorderBrush="{StaticResource WorkbenchBorderBrush}" BorderThickness="1" MinWidth="{Binding ActualWidth,RelativeSource={RelativeSource TemplatedParent}}" MaxHeight="260"><ScrollViewer VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Auto"><ItemsPresenter KeyboardNavigation.DirectionalNavigation="Contained"/></ScrollViewer></Border></Popup>
   </Grid></ControlTemplate></Setter.Value></Setter></Style>
-  <Style TargetType="Button" BasedOn="{StaticResource IconButtonStyle}">
-   <Setter Property="Background" Value="{StaticResource WorkbenchRaisedBrush}"/><Setter Property="Foreground" Value="{StaticResource WorkbenchTextBrush}"/>
-   <Setter Property="Padding" Value="12,7"/><Setter Property="Margin" Value="0,0,8,0"/>
-   <Setter Property="FocusVisualStyle" Value="{StaticResource WorkbenchFocusVisual}"/>
-   <Setter Property="Template"><Setter.Value><ControlTemplate TargetType="Button">
-    <Border x:Name="Surface" Background="{TemplateBinding Background}" BorderBrush="{StaticResource WorkbenchBorderBrush}" BorderThickness="1" CornerRadius="3" Padding="{TemplateBinding Padding}"><ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center"/></Border>
-    <ControlTemplate.Triggers><Trigger Property="IsMouseOver" Value="True"><Setter TargetName="Surface" Property="BorderBrush" Value="{StaticResource WorkbenchFocusBrush}"/></Trigger><Trigger Property="IsEnabled" Value="False"><Setter TargetName="Surface" Property="Opacity" Value="0.4"/></Trigger></ControlTemplate.Triggers>
-   </ControlTemplate></Setter.Value></Setter>
-  </Style>
+  <Style TargetType="Button" BasedOn="{StaticResource ActionButton}"><Setter Property="Margin" Value="4,0"/></Style>
   <Style TargetType="DataGridCell"><Setter Property="Foreground" Value="{StaticResource WorkbenchTextBrush}"/><Setter Property="Background" Value="Transparent"/><Setter Property="BorderThickness" Value="0"/></Style>
-  <Style TargetType="DataGridColumnHeader"><Setter Property="Foreground" Value="{StaticResource WorkbenchTextBrush}"/><Setter Property="Background" Value="{StaticResource WorkbenchRaisedBrush}"/><Setter Property="Padding" Value="8,6"/></Style>
+
  </Window.Resources>
  <Grid Margin="20"><Grid.RowDefinitions><RowDefinition Height="Auto"/><RowDefinition Height="Auto"/><RowDefinition Height="Auto"/><RowDefinition Height="*"/><RowDefinition Height="Auto"/></Grid.RowDefinitions>
-  <StackPanel Margin="0,0,0,16"><TextBlock Text="测量验证" FontSize="22" FontWeight="SemiBold"/><TextBlock Text="记录标准件的多次测量，比较参考值与实测值。" Foreground="{StaticResource WorkbenchMutedBrush}" Margin="0,5,0,0"/></StackPanel>
+  <StackPanel Margin="0,0,0,16"><TextBlock Text="测量验证" FontSize="20" FontWeight="SemiBold"/><TextBlock Text="记录标准件的多次测量，比较参考值与实测值。" Foreground="{StaticResource WorkbenchMutedBrush}" Margin="0,5,0,0"/></StackPanel>
   <Grid Grid.Row="1" x:Name="SettingsPanel"><Grid.ColumnDefinitions><ColumnDefinition Width="2*"/><ColumnDefinition Width="12"/><ColumnDefinition Width="*"/><ColumnDefinition Width="12"/><ColumnDefinition Width="*"/></Grid.ColumnDefinitions>
    <StackPanel><TextBlock Text="测量字段" Margin="0,0,0,5"/><ComboBox x:Name="FieldSelector" DisplayMemberPath="Label" MinHeight="32" AutomationProperties.Name="测量字段" ToolTip="只列出当前流程声明为 px 或 mm 的长度输出"/></StackPanel>
    <StackPanel Grid.Column="2"><TextBlock Text="标准件名称" Margin="0,0,0,5"/><TextBox x:Name="ReferenceName" AutomationProperties.Name="标准件名称"/></StackPanel>
@@ -37,7 +29,7 @@
   <Grid Grid.Row="3"><Grid.RowDefinitions><RowDefinition Height="Auto"/><RowDefinition Height="*"/></Grid.RowDefinitions>
    <Grid Margin="0,0,0,10"><Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
     <StackPanel><TextBlock Text="采样位置 / 样本编号" Margin="0,0,0,5"/><TextBox x:Name="SampleName" AutomationProperties.Name="采样位置或样本编号" ToolTip="注明视场位置、方向或重复取像编号；新的一轮才可再次记录"/></StackPanel>
-    <WrapPanel Grid.Column="1" VerticalAlignment="Bottom" Margin="12,0,0,0"><Button x:Name="CaptureButton" Content="记录当前测量" Click="Capture_Click" Background="#087E83"><Button.ContentTemplate><DataTemplate><StackPanel Orientation="Horizontal"><TextBlock Text="&#xE710;" FontFamily="Segoe MDL2 Assets" Margin="0,0,6,0" VerticalAlignment="Center"/><TextBlock Text="{Binding}"/></StackPanel></DataTemplate></Button.ContentTemplate></Button><Button x:Name="ExportButton" Content="导出验证报告" Click="Export_Click"/><Button Content="新建验证记录" Click="New_Click"/></WrapPanel>
+    <WrapPanel Grid.Column="1" VerticalAlignment="Bottom" Margin="12,0,0,0"><Button x:Name="CaptureButton" Content="记录当前测量" Click="Capture_Click" Foreground="White" Background="{StaticResource WorkbenchAccentBrush}"><Button.ContentTemplate><DataTemplate><StackPanel Orientation="Horizontal"><TextBlock Text="&#xE710;" FontFamily="Segoe MDL2 Assets" Margin="0,0,6,0" VerticalAlignment="Center"/><TextBlock Text="{Binding}"/></StackPanel></DataTemplate></Button.ContentTemplate></Button><Button x:Name="ExportButton" Content="导出验证报告" Click="Export_Click"/><Button Content="新建验证记录" Click="New_Click"/></WrapPanel>
    </Grid>
    <Grid Grid.Row="1"><DataGrid x:Name="SamplesGrid" AutoGenerateColumns="False" IsReadOnly="True" Background="{StaticResource WorkbenchSurfaceBrush}" RowBackground="{StaticResource WorkbenchSurfaceBrush}" AlternatingRowBackground="{StaticResource WorkbenchRaisedBrush}" GridLinesVisibility="Horizontal" HorizontalGridLinesBrush="{StaticResource WorkbenchBorderBrush}">
     <DataGrid.Columns>

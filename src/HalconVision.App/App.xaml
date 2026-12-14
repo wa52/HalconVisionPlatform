@@ -5,19 +5,30 @@
   <Application.Resources>
    <ResourceDictionary>
     <ResourceDictionary.MergedDictionaries><ResourceDictionary Source="Themes/Workbench.xaml"/><ResourceDictionary Source="Themes/IconControls.xaml"/><ResourceDictionary Source="Assets/Brand.xaml"/></ResourceDictionary.MergedDictionaries>
+
     <SolidColorBrush x:Key="Canvas" Color="#E9EDF1" />
     <SolidColorBrush x:Key="Ink" Color="#17232D" />
     <SolidColorBrush x:Key="Muted" Color="#71808B" />
     <SolidColorBrush x:Key="Teal" Color="#087E83" />
-    <Style TargetType="Button" BasedOn="{StaticResource IconButtonStyle}">
-      <Setter Property="Padding" Value="12,7"/><Setter Property="Background" Value="#FFFFFF"/>
-      <Setter Property="Foreground" Value="#26343D"/><Setter Property="BorderBrush" Value="#CFD7DC"/>
-      <Setter Property="BorderThickness" Value="1"/><Setter Property="FontSize" Value="12"/>
-      <Setter Property="Cursor" Value="Hand"/><Setter Property="Template">
-        <Setter.Value><ControlTemplate TargetType="Button"><Border Background="{TemplateBinding Background}" BorderBrush="{TemplateBinding BorderBrush}" BorderThickness="{TemplateBinding BorderThickness}" CornerRadius="4" Padding="{TemplateBinding Padding}"><ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center"/></Border></ControlTemplate></Setter.Value>
-      </Setter>
+  <Style x:Key="ActionButton" TargetType="Button" BasedOn="{StaticResource IconButtonStyle}"><Setter Property="FocusVisualStyle" Value="{StaticResource WorkbenchFocusVisual}"/><Setter Property="Foreground" Value="{StaticResource WorkbenchTextBrush}"/><Setter Property="Background" Value="{StaticResource WorkbenchInputBrush}"/><Setter Property="BorderBrush" Value="{StaticResource WorkbenchBorderBrush}"/><Setter Property="BorderThickness" Value="1"/><Setter Property="Padding" Value="9,5"/><Setter Property="Margin" Value="2"/><Setter Property="FontSize" Value="12"/><Setter Property="Cursor" Value="Hand"/><Setter Property="Template"><Setter.Value><ControlTemplate TargetType="Button"><Border x:Name="Bd" Background="{TemplateBinding Background}" BorderBrush="{TemplateBinding BorderBrush}" BorderThickness="{TemplateBinding BorderThickness}" CornerRadius="3" Padding="{TemplateBinding Padding}"><ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center"/></Border><ControlTemplate.Triggers><Trigger Property="IsMouseOver" Value="True"><Setter TargetName="Bd" Property="Opacity" Value="0.82"/><Setter TargetName="Bd" Property="BorderBrush" Value="{StaticResource WorkbenchFocusBrush}"/></Trigger><Trigger Property="IsPressed" Value="True"><Setter TargetName="Bd" Property="Opacity" Value="0.62"/></Trigger><Trigger Property="IsEnabled" Value="False"><Setter TargetName="Bd" Property="Opacity" Value="0.45"/></Trigger></ControlTemplate.Triggers></ControlTemplate></Setter.Value></Setter></Style>
+  <Style TargetType="Button" BasedOn="{StaticResource ActionButton}"/>
+  <Style TargetType="TextBox" BasedOn="{StaticResource WorkbenchTextBoxStyle}"/>
+  <Style TargetType="TabControl"><Setter Property="Background" Value="{StaticResource WorkbenchSurfaceBrush}"/><Setter Property="BorderBrush" Value="{StaticResource WorkbenchBorderBrush}"/></Style>
+  <Style TargetType="TabItem" BasedOn="{StaticResource IconTabItemStyle}"><Setter Property="Foreground" Value="{StaticResource WorkbenchMutedBrush}"/><Setter Property="Background" Value="{StaticResource WorkbenchSurfaceBrush}"/><Setter Property="Padding" Value="12,6"/><Setter Property="Template"><Setter.Value><ControlTemplate TargetType="TabItem"><Border x:Name="TabBorder" Background="{TemplateBinding Background}" BorderBrush="{StaticResource WorkbenchBorderBrush}" BorderThickness="0,0,0,1" Padding="{TemplateBinding Padding}"><ContentPresenter ContentSource="Header"/></Border><ControlTemplate.Triggers><Trigger Property="IsSelected" Value="True"><Setter TargetName="TabBorder" Property="Background" Value="{StaticResource WorkbenchSurfaceBrush}"/><Setter TargetName="TabBorder" Property="BorderBrush" Value="{StaticResource WorkbenchAccentBrush}"/><Setter TargetName="TabBorder" Property="BorderThickness" Value="0,0,0,2"/><Setter Property="Foreground" Value="{StaticResource WorkbenchAccentBrush}"/></Trigger></ControlTemplate.Triggers></ControlTemplate></Setter.Value></Setter></Style>
+  <Style TargetType="DataGridColumnHeader"><Setter Property="Background" Value="{StaticResource WorkbenchInputBrush}"/><Setter Property="Foreground" Value="{StaticResource WorkbenchTextBrush}"/><Setter Property="BorderBrush" Value="{StaticResource WorkbenchBorderBrush}"/><Setter Property="BorderThickness" Value="0,0,1,1"/><Setter Property="Padding" Value="8,6"/></Style>
+  <Style TargetType="DataGridCell"><Setter Property="Background" Value="Transparent"/><Setter Property="Foreground" Value="{StaticResource WorkbenchTextBrush}"/><Setter Property="BorderThickness" Value="0"/><Setter Property="Padding" Value="7,4"/></Style>
+    <Style TargetType="ComboBox">
+      <Setter Property="MinHeight" Value="26"/>
+      <Setter Property="Padding" Value="6,3"/>
+      <Setter Property="Foreground" Value="{StaticResource WorkbenchTextBrush}"/>
     </Style>
-    <Style TargetType="TextBox"><Setter Property="Padding" Value="7,5"/><Setter Property="BorderBrush" Value="#D5DDE1"/><Setter Property="BorderThickness" Value="1"/><Setter Property="Background" Value="#FAFBFC"/><Setter Property="FontFamily" Value="Consolas"/></Style>
+    <Style TargetType="ToolTip">
+      <Setter Property="Background" Value="{StaticResource WorkbenchTextBrush}"/>
+      <Setter Property="Foreground" Value="White"/>
+      <Setter Property="BorderThickness" Value="0"/>
+      <Setter Property="Padding" Value="10,6"/>
+      <Setter Property="MaxWidth" Value="520"/>
+    </Style>
    </ResourceDictionary>
   </Application.Resources>
 </Application>

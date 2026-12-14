@@ -66,7 +66,7 @@ public partial class MainWindow : Window
             {
                 Title = "检测显示配置", Owner = this, WindowStartupLocation = WindowStartupLocation.CenterOwner,
                 Width = Math.Max(800, ActualWidth * .9), Height = Math.Max(550, ActualHeight * .85),
-                MinWidth = 800, MinHeight = 500, Background = new SolidColorBrush(Color.FromRgb(21, 30, 38)), Content = display
+                MinWidth = 800, MinHeight = 500, Background = WorkbenchColors.Canvas, Content = display
             };
             dialog.Resources.MergedDictionaries.Add(Resources);
             dialog.ShowDialog();
@@ -89,8 +89,8 @@ public partial class MainWindow : Window
     private Point _dragOffset;
     private bool _dragging;
     private readonly HalconImagePresenter _imagePresenter = new();
-    private GridLength _leftColumnWidth = new(260);
-    private GridLength _rightColumnWidth = new(300);
+    private GridLength _leftColumnWidth = new(244);
+    private GridLength _rightColumnWidth = new(316);
     private GridLength _bottomRowHeight = new(270);
     private bool _leftVisible = true;
     private bool _rightVisible = true;

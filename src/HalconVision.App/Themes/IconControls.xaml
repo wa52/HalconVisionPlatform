@@ -26,13 +26,13 @@
   <Setter Property="AutomationProperties.Name" Value="{Binding Content, RelativeSource={RelativeSource Self}}"/>
   <Setter Property="Cursor" Value="Hand"/>
   <Setter Property="Template"><Setter.Value><ControlTemplate TargetType="ToggleButton">
-   <Border x:Name="Surface" Background="{TemplateBinding Background}" BorderBrush="#4B626E" BorderThickness="1" CornerRadius="4" Padding="{TemplateBinding Padding}">
+   <Border x:Name="Surface" Background="{TemplateBinding Background}" BorderBrush="#C2CFDA" BorderThickness="1" CornerRadius="3" Padding="{TemplateBinding Padding}">
     <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center"/>
    </Border>
    <ControlTemplate.Triggers>
-    <Trigger Property="IsMouseOver" Value="True"><Setter TargetName="Surface" Property="BorderBrush" Value="#65D6D0"/></Trigger>
-    <Trigger Property="IsKeyboardFocused" Value="True"><Setter TargetName="Surface" Property="BorderBrush" Value="#65D6D0"/></Trigger>
-    <Trigger Property="IsChecked" Value="True"><Setter TargetName="Surface" Property="Background" Value="#087E83"/><Setter TargetName="Surface" Property="BorderBrush" Value="#65D6D0"/></Trigger>
+    <Trigger Property="IsMouseOver" Value="True"><Setter TargetName="Surface" Property="BorderBrush" Value="#007D88"/></Trigger>
+    <Trigger Property="IsKeyboardFocused" Value="True"><Setter TargetName="Surface" Property="BorderBrush" Value="#007D88"/></Trigger>
+    <Trigger Property="IsChecked" Value="True"><Setter TargetName="Surface" Property="Background" Value="#D9EFEE"/><Setter TargetName="Surface" Property="BorderBrush" Value="#007D88"/></Trigger>
     <Trigger Property="IsEnabled" Value="False"><Setter TargetName="Surface" Property="Opacity" Value="0.45"/></Trigger>
    </ControlTemplate.Triggers>
   </ControlTemplate></Setter.Value></Setter>
@@ -54,4 +54,10 @@
   <Setter Property="ContentTemplate" Value="{StaticResource ActionIconTemplate}"/>
   <Setter Property="ToolTip" Value="{Binding Content, RelativeSource={RelativeSource Self}, Converter={StaticResource ActionHelpConverter}}"/>
  </Style>
+    <DataTemplate x:Key="NavigationLabel">
+      <StackPanel Orientation="Horizontal">
+        <ContentPresenter Content="{Binding}" ContentTemplate="{StaticResource ActionIconTemplate}"/>
+        <TextBlock Text="{Binding}" VerticalAlignment="Center" Margin="5,0,0,0" FontSize="12"/>
+      </StackPanel>
+    </DataTemplate>
 </ResourceDictionary>

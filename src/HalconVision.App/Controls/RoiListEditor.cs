@@ -23,15 +23,15 @@ public sealed class RoiListEditor : UserControl
     public event RoutedEventHandler DrawRequested { add => AddHandler(DrawRequestedEvent, value); remove => RemoveHandler(DrawRequestedEvent, value); }
     private readonly ObservableCollection<RoiRow> _rows = [];
     private readonly DataGrid _grid;
-    private readonly TextBlock _hint = new() { Foreground = Brushes.LightGray, TextWrapping = TextWrapping.Wrap, Margin = new Thickness(0, 4, 0, 0) };
+    private readonly TextBlock _hint = new() { Foreground = WorkbenchColors.Muted, TextWrapping = TextWrapping.Wrap, Margin = new Thickness(0, 4, 0, 0) };
     private bool _writing, _attached;
     public RoiListEditor()
     {
         var root = new StackPanel(); Content = root;
         var buttons = new WrapPanel(); root.Children.Add(buttons);
         _grid = new DataGrid { ItemsSource = _rows, AutoGenerateColumns = false, CanUserAddRows = false, CanUserDeleteRows = false,
-            MaxHeight = 210, MinHeight = 56, Background = new SolidColorBrush(Color.FromRgb(27, 39, 49)),
-            Foreground = Brushes.LightGray, RowBackground = new SolidColorBrush(Color.FromRgb(27, 39, 49)), HeadersVisibility = DataGridHeadersVisibility.Column };
+            MaxHeight = 210, MinHeight = 56, Background = WorkbenchColors.Surface,
+            Foreground = WorkbenchColors.Muted, RowBackground = WorkbenchColors.Surface, HeadersVisibility = DataGridHeadersVisibility.Column };
         Add("新增 ROI", () => Request(null));
         Add("重绘选中", () => { if (_grid.SelectedItem is RoiRow row) Request(row.Id); });
         Add("删除选中", () => { if (_grid.SelectedItem is RoiRow row) { _rows.Remove(row); Persist(); } });

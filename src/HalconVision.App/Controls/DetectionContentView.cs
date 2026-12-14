@@ -16,16 +16,16 @@ public sealed class DetectionContentView : Border, IDisposable
     private readonly ComboBox _view = new() { Width = 95, ItemsSource = new[] { "图像", "输出参数", "检测结果" } };
     private readonly ComboBox _field = new() { MinWidth = 110, MaxWidth = 220 };
     private readonly ComboBox _imageIndex = new() { MinWidth = 95, MaxWidth = 180, Visibility = Visibility.Collapsed };
-    private readonly TextBlock _summary = new() { TextWrapping = TextWrapping.Wrap, Margin = new Thickness(8, 4, 8, 4) };
+    private readonly TextBlock _summary = new() { Background = WorkbenchColors.Text, TextWrapping = TextWrapping.Wrap, Padding = new Thickness(8, 4, 8, 4) };
     private readonly TextBlock _empty = new() { Foreground = Brushes.LightGray, TextWrapping = TextWrapping.Wrap, Margin = new Thickness(8), HorizontalAlignment = HorizontalAlignment.Center, VerticalAlignment = VerticalAlignment.Center };
     private readonly Grid _imageHost = new() { Background = Brushes.Black };
     private readonly HSmartWindowControlWPF _image = new();
     private readonly Canvas _overlayCanvas = new() { IsHitTestVisible = false, ClipToBounds = true };
     private readonly StackPanel _layerChoices = new();
     private readonly HashSet<Guid> _expandedAdvanced = [];
-    private readonly Expander _layerEditor = new() { Header = "叠加节点与显示字段（勾选）", Foreground = Brushes.LightGray, Margin = new Thickness(6) };
+    private readonly Expander _layerEditor = new() { Header = "叠加节点与显示字段（勾选）", Foreground = WorkbenchColors.Muted, Margin = new Thickness(6) };
     private DetectionOverlayScene _scene = new();
-    private readonly DataGrid _values = new() { AutoGenerateColumns = false, IsReadOnly = true, Background = new SolidColorBrush(Color.FromRgb(27, 39, 49)), Foreground = Brushes.LightGray, RowBackground = new SolidColorBrush(Color.FromRgb(27, 39, 49)) };
+    private readonly DataGrid _values = new() { AutoGenerateColumns = false, IsReadOnly = true, Background = WorkbenchColors.Surface, Foreground = WorkbenchColors.Muted, RowBackground = WorkbenchColors.Surface };
     private readonly HalconImagePresenter _presenter = new();
     private bool _updating, _disposed, _panning;
     private readonly bool _configurationMode;
@@ -42,10 +42,10 @@ public sealed class DetectionContentView : Border, IDisposable
     {
         _configurationMode = configurationMode;
         Settings = settings; _flow = flow; _run = run;
-        Margin = new Thickness(3); BorderBrush = new SolidColorBrush(Color.FromRgb(52, 67, 78)); BorderThickness = new Thickness(1);
-        Background = new SolidColorBrush(Color.FromRgb(27, 39, 49));
+        Margin = new Thickness(3); BorderBrush = WorkbenchColors.Border; BorderThickness = new Thickness(1);
+        Background = WorkbenchColors.Surface;
         var root = new DockPanel { ClipToBounds = true }; Child = root;
-        var tools = new WrapPanel { Margin = new Thickness(5), Background = new SolidColorBrush(Color.FromRgb(32, 46, 57)) };
+        var tools = new WrapPanel { Margin = new Thickness(5), Background = WorkbenchColors.Raised };
         tools.Visibility = configurationMode ? Visibility.Visible : Visibility.Collapsed;
         DockPanel.SetDock(tools, Dock.Top); root.Children.Add(tools);
         tools.Children.Add(_node); tools.Children.Add(_view); tools.Children.Add(_field); tools.Children.Add(_imageIndex);
@@ -178,12 +178,12 @@ public sealed class DetectionContentView : Border, IDisposable
             var enabled = layer is not null;
             layer ??= new(candidate.Id);
             var row = new WrapPanel { Margin = new Thickness(3) };
-            var select = new CheckBox { Content = candidate.DisplayName, IsChecked = enabled, Width = 150, Foreground = Brushes.White };
+            var select = new CheckBox { Content = candidate.DisplayName, IsChecked = enabled, Width = 150, Foreground = WorkbenchColors.Text };
             IconUi.SetKeepText(select, true);
             select.Checked += (_, _) => SetOverlay(layer); select.Unchecked += (_, _) => SetOverlay(layer, false); row.Children.Add(select);
-            var geometry = new CheckBox { Content = "图形", IsChecked = layer.ShowGeometry, IsEnabled = enabled, Foreground = Brushes.Gold, Margin = new Thickness(8, 0, 8, 0) };
+            var geometry = new CheckBox { Content = "图形", IsChecked = layer.ShowGeometry, IsEnabled = enabled, Foreground = WorkbenchColors.Warning, Margin = new Thickness(8, 0, 8, 0) };
             geometry.Checked += (_, _) => SetOverlay(layer with { ShowGeometry = true }); geometry.Unchecked += (_, _) => SetOverlay(layer with { ShowGeometry = false }); row.Children.Add(geometry);
-            var decision = new CheckBox { Content = "判定", IsChecked = layer.ShowDecision, IsEnabled = enabled, Foreground = Brushes.LightGreen };
+            var decision = new CheckBox { Content = "判定", IsChecked = layer.ShowDecision, IsEnabled = enabled, Foreground = WorkbenchColors.Success };
             decision.Checked += (_, _) => SetOverlay(layer with { ShowDecision = true }); decision.Unchecked += (_, _) => SetOverlay(layer with { ShowDecision = false }); row.Children.Add(decision);
             _layerChoices.Children.Add(row);
             var fields = new WrapPanel { Margin = new Thickness(20, 0, 0, 3), IsEnabled = enabled };
@@ -203,7 +203,7 @@ public sealed class DetectionContentView : Border, IDisposable
                     AddField(advanced, name, label);
             if (advanced.Children.Count > 0)
             {
-                var section = new Expander { Header = "高级数据", Foreground = Brushes.LightGray,
+                var section = new Expander { Header = "高级数据", Foreground = WorkbenchColors.Muted,
                     Margin = new Thickness(20, 0, 0, 4), Content = advanced, IsExpanded = _expandedAdvanced.Contains(candidate.Id) };
                 section.Expanded += (_, _) => _expandedAdvanced.Add(candidate.Id);
                 section.Collapsed += (_, _) => _expandedAdvanced.Remove(candidate.Id);
@@ -214,7 +214,7 @@ public sealed class DetectionContentView : Border, IDisposable
             {
                 var chosen = (layer.Fields ?? DetectionOverlayScene.ImportantFields.Keys.ToList())
                     .Where(field => DetectionOverlayScene.ImportantFields.ContainsKey(field) || DetectionOverlayScene.AdvancedFields.ContainsKey(field)).ToList();
-                var check = new CheckBox { Content = label, IsChecked = chosen.Contains(name), Foreground = Brushes.LightGray, Margin = new Thickness(6, 0, 6, 0) };
+                var check = new CheckBox { Content = label, IsChecked = chosen.Contains(name), Foreground = WorkbenchColors.Muted, Margin = new Thickness(6, 0, 6, 0) };
                 IconUi.SetKeepText(check, true);
                 check.Checked += (_, _) => SetOverlay(layer with { Fields = chosen.Append(name).Distinct().ToList() });
                 check.Unchecked += (_, _) => SetOverlay(layer with { Fields = chosen.Where(field => field != name).ToList() });

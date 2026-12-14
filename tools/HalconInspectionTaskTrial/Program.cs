@@ -116,8 +116,8 @@ internal static class Program
             }
             var apply=Descendants(root).OfType<Button>().Single(b=>b.Content as string=="应用任务配置");
             ((TabControl)Descendants(root).OfType<TabControl>().Single()).SelectedIndex=1;root.UpdateLayout();
-            Check(((DataGrid)editor.FindName("RulesGrid")).RowBackground is SolidColorBrush rowColor&&rowColor.Color==Color.FromRgb(32,46,57),"规则行使用深色背景，避免浅色文字叠白底");
-            Check(Descendants(root).OfType<CheckBox>().All(c=>c.Foreground is SolidColorBrush color&&color.Color==Color.FromRgb(220,229,233)),"任务复选框文字对比可读");
+            Check(((DataGrid)editor.FindName("RulesGrid")).RowBackground is SolidColorBrush rowColor&&rowColor.Color==((SolidColorBrush)editor.FindResource("WorkbenchRaisedBrush")).Color && rowColor.Color.R > 220,"规则行使用浅色工作台表面");
+            Check(Descendants(root).OfType<CheckBox>().All(c=>c.Foreground is SolidColorBrush color&&color.Color==((SolidColorBrush)editor.FindResource("WorkbenchTextBrush")).Color && color.Color.R < 70),"任务复选框文字对比可读");
             var taskList=(ListBox)editor.FindName("TaskList");taskList.SelectedIndex=1;
             Descendants(root).OfType<Button>().Single(b=>b.Content as string=="添加判定规则").RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
             var lineRule=editor.Tasks[1].Rules.Last();

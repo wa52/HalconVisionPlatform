@@ -195,7 +195,7 @@ public sealed class WorkflowWorkspaceViewModel : ObservableModel
     public string ProductVerdictText => IsRunning || IsContinuousRunning ? "产品：检测中" : LastRun?.Inspection is { } inspection && SelectedFlow is { } flow && LastRun.FlowId == flow.Id
         ? inspection.Verdict == InspectionVerdict.NotConfigured && flow.Document.InspectionTasks.Count > 0 ? "产品：仅执行上游 · 未完成检测" : inspection.Verdict != InspectionVerdict.NotConfigured && inspection.ConfigurationIdentity != InspectionPlan.ConfigurationIdentity(flow.Document)
             ? "产品：配置已更改 · 请重新运行" : $"产品：{inspection.Label}" + (inspection.Tasks.Count > 0 ? $" · {inspection.Tasks.Count} 项任务" : "") : "产品：未运行";
-    public System.Windows.Media.Brush ProductVerdictBrush => ProductVerdictText.StartsWith("产品：OK", StringComparison.Ordinal) ? System.Windows.Media.Brushes.LightGreen : ProductVerdictText.StartsWith("产品：NG", StringComparison.Ordinal) ? System.Windows.Media.Brushes.OrangeRed : ProductVerdictText.StartsWith("产品：ERROR", StringComparison.Ordinal) ? System.Windows.Media.Brushes.Orange : System.Windows.Media.Brushes.LightGray;
+    public System.Windows.Media.Brush ProductVerdictBrush => ProductVerdictText.StartsWith("产品：OK", StringComparison.Ordinal) ? System.Windows.Media.Brushes.DarkGreen : ProductVerdictText.StartsWith("产品：NG", StringComparison.Ordinal) ? System.Windows.Media.Brushes.Firebrick : ProductVerdictText.StartsWith("产品：ERROR", StringComparison.Ordinal) ? System.Windows.Media.Brushes.SaddleBrown : System.Windows.Media.Brushes.SlateGray;
     private void RefreshProductVerdict() { Raise(nameof(ProductVerdictText)); Raise(nameof(ProductVerdictBrush)); }
     public const int MaximumLogEntries = 500;
     public void Log(string message)

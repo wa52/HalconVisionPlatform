@@ -10,7 +10,7 @@ public sealed class DetectionDashboard : DockPanel, IDisposable
 {
     private readonly Grid _grid = new();
     private readonly List<DetectionTile> _tiles = [];
-    private readonly TextBlock _empty = new() { Text = "点击“添加面板”，组合各节点的图像、参数和结果。", Foreground = Brushes.LightGray, HorizontalAlignment = HorizontalAlignment.Center, VerticalAlignment = VerticalAlignment.Center };
+    private readonly TextBlock _empty = new() { Text = "点击“添加面板”，组合各节点的图像、参数和结果。", Foreground = WorkbenchColors.Muted, HorizontalAlignment = HorizontalAlignment.Center, VerticalAlignment = VerticalAlignment.Center };
     private Func<WorkflowExecutionRun?> _run = () => null;
     private FlowTabViewModel? _flow;
     private bool _disposed;
@@ -28,7 +28,7 @@ public sealed class DetectionDashboard : DockPanel, IDisposable
         SetDock(toolbar, Dock.Top); Children.Add(toolbar);
         var add = new Button { Content = "添加面板", Padding = new Thickness(12, 5, 12, 5) };
         add.Click += (_, _) => AddPanel(); toolbar.Children.Add(add);
-        toolbar.Children.Add(new TextBlock { Text = "选择底图，展开“叠加节点与显示字段”组合多个节点的图形、判定和数值；拖动分隔条调整大小", TextWrapping = TextWrapping.Wrap, Foreground = Brushes.LightGray, VerticalAlignment = VerticalAlignment.Center, Margin = new Thickness(12, 3, 0, 3) });
+        toolbar.Children.Add(new TextBlock { Text = "选择底图，展开“叠加节点与显示字段”组合多个节点的图形、判定和数值；拖动分隔条调整大小", TextWrapping = TextWrapping.Wrap, Foreground = WorkbenchColors.Muted, VerticalAlignment = VerticalAlignment.Center, Margin = new Thickness(12, 3, 0, 3) });
         Children.Add(new ScrollViewer { Content = _grid, HorizontalScrollBarVisibility = ScrollBarVisibility.Disabled, VerticalScrollBarVisibility = ScrollBarVisibility.Auto });
     }
 
@@ -110,7 +110,7 @@ public sealed class DetectionDashboard : DockPanel, IDisposable
             if (row > 0)
             {
                 _grid.RowDefinitions.Add(new RowDefinition { Height = new GridLength(6) });
-                var horizontal = new GridSplitter { Height = 6, HorizontalAlignment = HorizontalAlignment.Stretch, VerticalAlignment = VerticalAlignment.Stretch, Background = Brushes.SlateGray, ResizeDirection = GridResizeDirection.Rows };
+                var horizontal = new GridSplitter { Height = 6, HorizontalAlignment = HorizontalAlignment.Stretch, VerticalAlignment = VerticalAlignment.Stretch, Background = WorkbenchColors.Border, ResizeDirection = GridResizeDirection.Rows };
                 Grid.SetRow(horizontal, row * 2 - 1); Grid.SetColumnSpan(horizontal, 3); _grid.Children.Add(horizontal);
             }
             _grid.RowDefinitions.Add(new RowDefinition { Height = new GridLength(1, GridUnitType.Star), MinHeight = 150 });
@@ -123,7 +123,7 @@ public sealed class DetectionDashboard : DockPanel, IDisposable
         }
         if (_tiles.Count >= 2)
         {
-            var vertical = new GridSplitter { Width = 6, HorizontalAlignment = HorizontalAlignment.Stretch, VerticalAlignment = VerticalAlignment.Stretch, Background = Brushes.SlateGray, ResizeDirection = GridResizeDirection.Columns };
+            var vertical = new GridSplitter { Width = 6, HorizontalAlignment = HorizontalAlignment.Stretch, VerticalAlignment = VerticalAlignment.Stretch, Background = WorkbenchColors.Border, ResizeDirection = GridResizeDirection.Columns };
             Grid.SetColumn(vertical, 1); Grid.SetRowSpan(vertical, _tiles.Count / 2 * 2 - 1); _grid.Children.Add(vertical);
         }
     }
