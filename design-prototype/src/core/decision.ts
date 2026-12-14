@@ -1,4 +1,4 @@
-import { type Flow, type Result, type TaskResult, type Rule, type Verdict, valueText } from './model'
+import { type Flow, type Result, type TaskResult, type Rule, type Verdict,type Run,ports,valueText } from './model'
 
 export function selectValue(v: unknown, pointer: string) {
   if (!pointer) return v
@@ -91,7 +91,12 @@ export function decide(flow: Flow, results: Result[], failed: boolean) {
         item.values.push(valueText(value))
         if (!accepts(rule, value)) {
           if (item.verdict !== 'ERROR') item.verdict = 'NG'
-          item.reasons.push(row.name + ' · ' + valueText(value) + ' 不符合 ' + expectation(rule))
+          const missed=row.marks.filter(m=>m.tone==='bad'&&m.label).map(m=>m.label!.split('  ')[0])
+          const issue=rule.kind==='DetectionDecision'?(value==='NOT_DETECTED'?(missed.length?missed.slice(0,5).join('、')+' 未检出':'检出数量未达要求'):'检出 NG 类别')
+            :rule.kind==='MatchStatus'?'没有可信匹配'
+            :rule.kind==='NumberRange'&&rule.min===rule.max?'实际 '+valueText(value)+'，要求 '+rule.min
+            :valueText(value)+' 不符合 '+expectation(rule)
+          item.reasons.push(row.name+' · '+issue)
         }
       } catch (err) {
         error((err as Error).message)
@@ -111,4 +116,38 @@ export function decide(flow: Flow, results: Result[], failed: boolean) {
         ? 'NG'
         : 'OK'
   return { tasks, verdict }
+}
+
+/** Display only. The evaluator always tests the original scalar, never this rounded text. */
+export function ruleReadings(f:Flow,run:Run,t:TaskResult){
+  const task=f.tasks.find(a=>a.id===t.id)
+  return (task?.rules||[]).map((rule,i)=>{
+    const node=f.nodes.find(n=>n.id===rule.node)
+    const row=run.results.find(r=>r.id===rule.node)
+    const port=node&&ports(node).find(p=>p.id===rule.port)
+    const unit=port?.unit?' '+port.unit:''
+    const raw=t.values[i]??'—'
+    let current=raw,expected=expectation(rule)
+    const interval=(a:number,b:number)=>a===b?String(a):a+' – '+b
+    if(rule.kind==='NumberRange'){
+      current=raw==='—'?raw:raw+unit
+      expected=interval(rule.min,rule.max)+unit
+    }
+    if(rule.kind==='DetectionDecision'&&rule.pointer==='/Code'){
+      const count=row?.outputs.count
+      if(node?.kind==='object-detection'&&typeof count==='number'){
+        current=count+' 个'
+        expected=interval(Number(node.params.minimumCount),Number(node.params.maximumCount))+' 个'
+        if(node.params.expectedClass&&node.params.expectedClass!=='$roi')expected+=' '+String(node.params.expectedClass)
+      }else{
+        current=row?.state==='成功'?row.summary:raw
+        expected='检测通过'
+      }
+    }
+    if(rule.kind==='MatchStatus'&&rule.pointer==='/Code'){
+      current=row?.summary||raw
+      expected='可信位姿'
+    }
+    return {id:rule.id,current,expected,detail:(node?.name||'')+' · '+rule.port+rule.pointer+' = '+raw+'  /  '+expectation(rule)}
+  })
 }

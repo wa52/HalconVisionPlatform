@@ -28,3 +28,21 @@
 .draw-hint{padding:4px 15px;display:flex;gap:9px;align-items:center;flex:none;min-height:35px;background:var(--warn-bg);color:#704010;--control:25px;font-size:12.5px}
 .draw-hint span{flex:1}
 .compact-viewer .stage .empty{padding:10px;font-size:12px}
+
+.stage-frame{display:flex;position:relative;min-width:0;min-height:94px;flex:1;overflow:hidden;background:#303b46}
+.stage-frame.with-axes{padding:22px 0 0 22px;min-height:116px}
+.axis{position:absolute;pointer-events:none;overflow:hidden}
+.axis.horizontal{top:0;left:22px}
+.axis.vertical{left:0;top:22px}
+.axis text,.axis-corner{font:10px var(--mono);fill:#c4d0da;color:#c4d0da}
+.axis-corner{position:absolute;top:0;left:0;width:22px;height:22px;display:grid;place-items:center;border-right:1px solid #515d68;border-bottom:1px solid #515d68}
+
+.layer-controls{max-height:44%;min-height:48px;flex:none;border-top:1px solid var(--edge)}
+.layer-controls .section{border-bottom:none}
+.layer-controls .section-body{gap:8px}
+.layer-origin,.layer-choice{min-height:29px;font-size:12.5px;gap:9px}
+.layer-origin small{color:var(--mute);flex:none}
+.layer-choice .check{flex:1 1 auto;min-width:0;overflow-wrap:anywhere}
+.space-key{display:flex;align-items:center;gap:8px;font-size:12px;color:var(--mute);padding:7px 0 1px}
+.steps .step:not(:last-child){position:relative}
+.steps .step:not(:last-child):after{position:absolute;bottom:-8px;left:17px;height:14px;border-left:1px solid var(--edge);content:""}

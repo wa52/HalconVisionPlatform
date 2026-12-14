@@ -35,9 +35,12 @@
 .statusbar>.verdict{gap:9px;flex:none}
 .lamp{width:7px;height:7px;border-radius:50%;background:#3977c0;flex:none}
 .lamp.idle{background:#19a27d}
-.notice{position:fixed;right:14px;bottom:35px;z-index:130;min-height:39px;max-width:min(380px,90vw);display:flex;align-items:center;gap:9px;padding:6px 8px 6px 13px;border:1px solid var(--edge);color:var(--ink);background:var(--paper);box-shadow:var(--shadow);border-radius:7px;font-size:12.5px;overflow-wrap:anywhere}
-.notice .btn{--control:24px}
-.notice span{flex:1}
+.statusbar{height:auto;min-height:29px;flex-wrap:wrap;row-gap:3px;padding-block:3px}
+.notice{display:flex;align-items:center;gap:7px;min-width:0;max-width:min(570px,58vw);font-size:12px;color:var(--strong);line-height:1.5}
+.notice .btn{--control:20px}
+.notice span{white-space:normal;max-height:55px;overflow:auto;overflow-wrap:anywhere}
+.notice.error{color:var(--bad)}
+.statusbar:has(.notice) .status-device,.statusbar:has(.notice) .status-archive{display:none}
 .notice>svg{color:var(--accent)}
 .notice.error>svg{color:var(--bad)}
 .pane{flex:none;display:flex;flex-direction:column;min-height:0;min-width:0;position:relative;background:var(--paper);isolation:auto}

@@ -187,3 +187,37 @@
 .fingerprint{display:flex;flex-direction:column;gap:5px;color:var(--mute);font-size:12px}
 .fingerprint code{background:var(--field);border:1px solid var(--line);border-radius:4px;padding:8px;line-height:1.65;color:var(--body)}
 .fingerprint code,.resource-name{overflow-wrap:anywhere}
+
+.task-path{display:flex;align-items:center;gap:8px;color:var(--mute);font-size:12.5px;min-width:0;padding:7px 10px;background:var(--field);border-radius:4px}
+.task-path span{min-width:0}
+.assigned{margin-top:5px;color:var(--mute);font-size:12px}
+.assigned summary{display:flex;align-items:center;gap:5px;cursor:pointer;padding-block:3px}
+.assigned[open] summary>svg{transform:rotate(90deg)}
+.assigned .member{gap:7px;padding-left:17px}
+.assigned .member span{min-width:0}
+.assigned .member small{flex-shrink:0}
+.task-comparison{justify-content:flex-start;text-align:left;gap:7px 15px;flex-wrap:wrap}
+.task-comparison>span{display:flex;gap:5px;align-items:baseline;min-width:0}
+.task-comparison>span:first-child{min-width:39%;font:500 13px var(--ui)}
+.task-comparison small{font:12px var(--ui);color:var(--mute);flex:none}
+.monitor .main-col{overflow:auto}
+.monitor .judge{padding-block:17px 20px}
+.monitor .task-comparison{margin-top:2px}
+.monitor-task+.monitor-task{border-top:1px solid var(--line);border-radius:0}
+.monitor .viewer-source .btn{margin-right:-2px}
+.monitor .image-tools .viewer-source{max-width:100%}
+.monitor .image-tools .viewer-source strong,.monitor .image-tools .viewer-source span.ellipsis{max-width:200px}
+.monitor .image-tools .viewer-source .run-indicator{flex:none}
+
+.signal-lost{background:var(--stage);color:#bfcbd7;align-items:center;justify-content:center;text-align:center;gap:12px;padding:22px;min-height:205px;overflow:auto}
+.signal-lost>svg{color:#ffc477}
+.signal-lost h1{font-size:18px;color:white;overflow-wrap:anywhere}
+.signal-lost span{overflow-wrap:anywhere}
+.signal-lost .btn{border-color:#627685;color:white;margin-top:5px}
+.signal-lost .btn:hover{color:white;background:#394953}
+.error-trace{background:var(--paper);max-height:38%;min-height:96px}
+.trace-items{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(152px,100%),1fr));padding:17px 10px;gap:14px 0}
+.trace-step{display:flex;align-items:flex-start;border-left:1px solid var(--line);gap:9px;padding:0 15px}
+.trace-step:first-child{border:none}
+.trace-step.broken .node-symbol{color:var(--bad)}
+.trace-step .badge{display:flex;margin-top:6px}

@@ -27,3 +27,15 @@
 - [缩小窗口后](../../docs/screenshots/design-review/round-1-small-before.png)，三栏挤压到 49%，默认面板沿用大窗口尺寸。引入随窗口变化的默认尺寸、折叠阈值及分级缩放。手动调整后保留个人布局。1024 × 640 的同一画布[复看时为 71%](../../docs/screenshots/design-review/round-1-small-after.png)，小比例下优先名称、端口和摘要，耗时转由下方结果表承担。[常用尺寸复看](../../docs/screenshots/design-review/round-1-graph.png)。
 - 初版的多 ROI 重复标识、监控实测与期望不分、验证双空态和模型页大片空白留到第二、第三轮逐一处理。
 - 断网单文件 Chromium 交互回归通过 5 组。初次测试里水平 SVG 的包围盒高度为零，改用真实路径中点单击。运行结果的动态计数原先进入了按钮名称，改成稳定的可访问名称。
+
+## 第二轮 · 图像、示教与判定
+
+| 第二轮 | 协调 | 层次 | 排版 | 组件 | 空间 | 交互 | 完成度 |
+|---|---:|---:|---:|---:|---:|---:|---:|
+| 修改前 | 4 | 3 | 3 | 3 | 3 | 3 | 3 |
+| 调试与运行复看 | 4 | 5 | 4 | 4 | 4 | 4 | 4 |
+
+- [初次展示六区](../../docs/screenshots/design-review/round-2-before-rois.png)时，多层标签重复，找不到单个 ROI 与结果的对应关系。相同标签合并，标尺跟随缩放与平移，增加[聚焦及编辑手柄](../../docs/screenshots/design-review/round-2-focus.png)。[区域明细](../../docs/screenshots/design-review/round-2-roi-table.png)逐行对应选区、类别、置信度、耗时与掩膜序号，缺件时保留原始索引。图层按同一来源、帧、空间及尺寸筛选。[独立放大](../../docs/screenshots/design-review/round-2-detached.png)保留所选输出与图层。
+- [任务编辑](../../docs/screenshots/design-review/round-2-tasks.png)把已被占用的分支收起，保留归属原因。绑定区域可从图像属性反向重绘。模板只使用当前上游单帧，文件夹需明确选取或先运行。清除模板使已有基准失效，歧义时清空位姿并跳过下游。
+- [正常运行](../../docs/screenshots/design-review/round-2-monitor.png)合并冗余面板标题，展示逐任务实测与期望。对照[缺件](../../docs/screenshots/design-review/round-2-ng.png)，流程成功、产品 NG 和失败位置同时可见。[取像异常初版](../../docs/screenshots/design-review/round-2-error-before.png)保留大块空白，悬浮消息遮住日志。[改进后](../../docs/screenshots/design-review/round-2-error-after.png)清空旧图，指明中断节点和跳过链，错误消息进入下方状态栏。
+- 离线单文件 Chromium 共 17 组交互通过，覆盖图表编辑、共享 ROI、示教、任务、采集、显示、模型、快捷键、取消与归档失败。输入中按 F5 或 Ctrl+S 会先提交当前值。F7 在放大对话框内仍可停止。特意令上次取像和本次归档分别失败，发现两个报错区域均存在，测试已按当前归档区精确定位。

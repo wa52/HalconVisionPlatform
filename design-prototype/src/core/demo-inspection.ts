@@ -168,7 +168,7 @@ export function deepLearning(n: Step, regions: Region[], missing: boolean): Simu
         (!missing || h.i !== 1) && allowed && area >= Number(p.minimumArea) && area <= Number(p.maximumArea),
     )
     for (const item of items)
-      marks.push({ type: 'circle', rect: box(item.x, item.y, 47), tone: 'ok', label: info.RoiName })
+      marks.push({ type: 'circle', rect: box(item.x, item.y, 47), tone: 'ok', label: info.RoiName,maskIndex:index+1 })
     return {
       ...info,
       ImageIndex: index + 1,

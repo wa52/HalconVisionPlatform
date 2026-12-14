@@ -101,3 +101,9 @@
 .wire-endpoint .muted{font-size:12px}
 .wire-inspector pre{padding:10px;background:var(--field);overflow-wrap:anywhere}
 .port-entry select{margin-top:7px}
+
+.template-crop{display:flex;align-items:center;gap:12px;overflow-wrap:anywhere}
+.template-crop svg{display:block;width:106px;max-width:45%;height:65px;background:var(--stage);border-radius:4px}
+.roi-table td .ellipsis{max-width:145px}
+.roi-table td,.roi-table th{padding-block:7px}
+.roi-table tr.selected td:first-child{font-weight:600;color:var(--strong)}

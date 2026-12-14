@@ -1,8 +1,8 @@
 import {useState,type ReactNode, type KeyboardEvent} from 'react'
 import { ChevronRight, AlertTriangle, CircleCheck, ChevronDown, Filter, ArrowUpDown, ArrowUpRight, Gauge, ListChecks, Terminal, TableProperties, Clock, ClipboardCheck, ShieldCheck, Search, FileText, Check } from 'lucide-react'
-import {flowOf,useStudio,currentRun,chooseNode,goToNode,set,read,type DockTab} from '../core/store'
+import {flowOf,selected,useStudio,currentRun,chooseNode,goToNode,set,read,type DockTab} from '../core/store'
 import {definitions,pad,displayTime,type Run,type Result,type Flow,type TaskResult} from '../core/model'
-import {expectation} from '../core/decision'
+import {ruleReadings} from '../core/decision'
 import {validate} from '../core/graph'
 import {Pane,revealPane} from '../ui/panels'
 import {NodeIcon} from '../ui/nodes'
@@ -12,7 +12,7 @@ export const rowKey=(handle:()=>void)=>(e:KeyboardEvent)=>{if(e.key==='Enter'||e
 export function Duration({value,max}:{value:number;max:number}){
   return <div className="duration"><span><i style={{width:(max?value/max*100:0)+'%'}}/></span><span>{value.toFixed(2)}</span></div>
 }
-const tabs={results:['运行结果',TableProperties],values:['任务判定',ListChecks],logs:['运行日志',Terminal],performance:['性能',Gauge],problems:['流程校验',ShieldCheck]} as const
+const tabs={results:['运行结果',TableProperties],roi:['区域明细',ClipboardCheck],values:['任务判定',ListChecks],logs:['运行日志',Terminal],performance:['性能',Gauge],problems:['流程校验',ShieldCheck]} as const
 function ResultsTable({run,f,filter}:{run:Run;f:Flow;filter:string}){
   const {selection,page,active}=useStudio()
   const [sort,toggle]=useState(false)
@@ -42,10 +42,11 @@ export function TaskTable({run,f,selectable=true}:{run:Run;f:Flow;selectable?:bo
   return <div className="table-wrap"><table className="task-table"><thead><tr><th>检测任务</th><th>类型</th><th>本轮值</th><th>期望</th><th>判定</th><th>原因</th></tr></thead>
     <tbody>{run.tasks.map(t=>{
       const task=f.tasks.find(x=>x.id===t.id)
+      const readings=ruleReadings(f,run,t)
       function choose(){if(selectable)set({page:'tasks',taskId:t.id,regionId:task?.region||''})}
       return <tr key={t.id} data-row={selectable?'task':undefined} tabIndex={selectable?0:undefined} onClick={choose} onKeyDown={rowKey(choose)}>
         <td>{t.name}</td><td>{t.required?'必检':'可选'}</td>
-        <td className="mono">{t.values.join(' / ')||'—'}</td><td>{task?.rules.map(expectation).join(' / ')||'—'}</td>
+        <td className="mono" data-tip={readings.map(v=>v.detail).join(' · ')}>{readings.map(v=>v.current).join(' / ')||'—'}</td><td>{readings.map(v=>v.expected).join(' / ')||'—'}</td>
         <td><Badge value={t.verdict} compact/></td><td>{t.reasons.join(' · ')}</td>
       </tr>
     })}</tbody>
@@ -72,23 +73,57 @@ function Problems({f}:{f:Flow}){
     }}><AlertTriangle size={15}/><span>{item.message}</span><ChevronRight size={13}/></button>)}</div>
     :<Empty title="流程校验通过" detail={'共 '+f.nodes.length+' 个节点、'+f.edges.length+' 条连接和 '+f.tasks.length+' 项任务。'} icon={CircleCheck}/>
 }
+interface RoiRow {
+  RoiId:string;RoiName:string;ClassName?:string;Confidence?:number;Count?:number;Area?:number;InferenceMilliseconds?:number
+  Objects?:{ClassName?:string;Confidence?:number}[];Decision?:{Code:string;Message:string};Status?:{Code:string;Message:string};ImageIndex?:number
+}
+function RoiRows({rows,node}:{rows:RoiRow[];node:string}){
+  const {roiId,imageViews}=useStudio()
+  const hasArea=rows.some(r=>r.Area!=null)
+  const select=(id:string,index?:number)=>{
+    set({roiId:id})
+    const view=imageViews[node]
+    if(view?.mode.startsWith('mask')&&index)set({imageViews:{...imageViews,[node]:{...view,mode:'mask'+index}}})
+  }
+  return <div className="table-wrap"><table className="roi-table"><thead><tr><th>区域</th><th>类型 / 目标</th><th>数量</th><th>{hasArea?'面积 (px²)':'置信度'}</th><th>{hasArea?'分割状态':'区域判定'}</th><th className="number">推理 (ms)</th></tr></thead>
+    <tbody>{rows.map((r,i)=>{
+      const confidence=r.Confidence??r.Objects?.[0]?.Confidence
+      const name=r.ClassName||r.Objects?.map(o=>o.ClassName).filter(Boolean).join('、')||(hasArea?'分割区域':'—')
+      const code=r.Decision?.Code
+      const pick=()=>select(r.RoiId,r.ImageIndex)
+      const chosen=roiId?roiId===r.RoiId:i===0
+      return <tr key={r.RoiId} data-row="roi" tabIndex={0} aria-selected={chosen} className={chosen?'selected':''} onClick={pick} onKeyDown={rowKey(pick)}>
+        <td><span className="ellipsis" data-tip={r.RoiName}>{r.RoiName}</span></td>
+        <td><span className="ellipsis" data-tip={name}>{name}</span></td>
+        <td className="mono">{r.Count??r.Objects?.length??(r.ClassName?1:'—')}</td>
+        <td className="mono">{hasArea?r.Area:confidence!=null?(100*confidence).toFixed(1)+'%':'—'}</td>
+        <td><span data-tip={r.Decision?.Message||r.Status?.Message}>{code?<Badge value={code==='OK'?'OK':code==='NOT_DETECTED'?'未检出':'NG'} compact/>:r.Status?.Message||'—'}</span></td>
+        <td className="mono number">{r.InferenceMilliseconds?.toFixed(2)||'—'}</td>
+      </tr>
+    })}</tbody>
+  </table></div>
+}
 export function Dock(){
   const s=useStudio(),f=flowOf(s),run=currentRun(s)
+  const n=selected(s)
+  const rois=run?.results.find(row=>row.id===n?.id)?.outputs.roiResults as RoiRow[]|undefined
+  const perRegion=s.page==='image'&&Array.isArray(rois)&&rois.length>0
+  const tab=s.dock==='roi'&&!perRegion?'results':s.dock
   const [filter,choose]=useState('全部')
   const list=Object.keys(tabs) as DockTab[]
   const problemCount=validate(f).length
-  const header=<div className="dock-tabs">{list.filter(k=>k!=='problems'||s.dock==='problems'||!!problemCount).map(k=>{
+  const header=<div className="dock-tabs">{list.filter(k=>(k!=='problems'||tab==='problems'||!!problemCount)&&(k!=='roi'||perRegion)).map(k=>{
     const [title,Icon]=tabs[k]
-    return <button type="button" key={k} aria-label={title} onClick={()=>set({dock:k})} aria-pressed={s.dock===k} className={s.dock===k?'active':''} data-tip={title}>
+    return <button type="button" key={k} aria-label={title} onClick={()=>set({dock:k})} aria-pressed={tab===k} className={tab===k?'active':''} data-tip={title}>
       <Icon size={15}/><span>{title}</span>{k==='results'&&run?<small>{run.results.length}</small>:k==='problems'&&problemCount?<small className="bad-text">{problemCount}</small>:null}
     </button>
   })}</div>
-  const actions=s.dock==='results'&&<Menu icon={Filter} tip="筛选运行结果" align="right" label={filter} className={filter!=='全部'?'filtered':''}>
+  const actions=tab==='results'&&<Menu icon={Filter} tip="筛选运行结果" align="right" label={filter} className={filter!=='全部'?'filtered':''}>
     {['全部','成功','失败','跳过','异常'].map(v=><Btn key={v} tip={'筛选 '+v} active={v===filter} icon={v===filter?Check:Filter} onClick={()=>choose(v)}>{v}</Btn>)}
   </Menu>
   return <Pane name="结果与诊断" id={s.page+'-dock'} side="bottom" initial={Math.max(164,Math.min(296,Math.round(innerHeight*.276)))} min={125} max={580} header={header} actions={actions} className="dock">
     {s.dock==='problems'?<Problems f={f}/>:s.dock==='logs'?<div className="logs scroll">{[...s.log,...(run?.logs||[]).map(l=>displayTime(run!.at)+'  '+l)].map((l,i)=><div className="mono" key={i}>{l}</div>)}{!run&&!s.log.length&&<Empty title="暂无运行日志"/>}</div>:
     !run||s.active&&s.phase==='single'?<Empty title={s.active?'正在执行…':s.runs[f.id]?'配置已更改，待重新运行':'还没有本轮结果'} detail={s.active?'':f.nodes.length?'单次运行（F5）后可查看节点输出和耗时。':'添加并连接节点后运行流程。'}/>:
-    s.dock==='results'?<ResultsTable run={run} f={f} filter={filter}/>:s.dock==='values'?<TaskTable run={run} f={f}/>:<Performance run={run}/>}
+    tab==='roi'&&rois&&n?<RoiRows rows={rois} node={n.id}/>:tab==='results'?<ResultsTable run={run} f={f} filter={filter}/>:s.dock==='values'?<TaskTable run={run} f={f}/>:<Performance run={run}/>}
   </Pane>
 }

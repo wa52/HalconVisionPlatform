@@ -3,7 +3,7 @@ import {Plus, Trash2, SquareDashed, PencilRuler, Check, Link2, ListChecks, Circl
 import {type Flow,type Task,type TaskRegion,type Rule,type RuleKind,type Rect,type Step, getStep,newRule,uid,fieldLabel,ports,sourcePorts,canBind,pad} from '../core/model'
 import {useStudio,flowOf,currentRun,set,change,notify,navigate,goToNode} from '../core/store'
 import {validate} from '../core/graph'
-import {expectation} from '../core/decision'
+import {expectation,ruleReadings} from '../core/decision'
 import {Pane} from '../ui/panels'
 import {Btn,Badge,CheckBox,Empty,Field,Numeric,Section,Segments,TextEntry,Toggle} from '../ui/kit'
 import {NodeIcon} from '../ui/nodes'
@@ -60,6 +60,10 @@ function RuleEditor({rule:r,task:t,index}:{rule:Rule;task:Task;index:number}){
 function TaskForm({task:t}:{task:Task}){
   const f=useStudio(flowOf)
   const supported=f.nodes.filter(n=>canBind(n)&&!f.regions.some(r=>r.source===n.id))
+  const region=f.regions.find(r=>r.id===t.region)
+  const origin=region&&getStep(f,region.source)
+  const owned=supported.filter(n=>f.tasks.some(x=>x.id!==t.id&&x.members.includes(n.id)))
+  const available=supported.filter(n=>!owned.includes(n))
   const toggle=(n:Step,value:boolean)=>editTask(t,d=>{
     if(value){
       d.members.push(n.id)
@@ -81,14 +85,18 @@ function TaskForm({task:t}:{task:Task}){
     </Section>
     {issues.length>0&&<div className="inline-error"><CircleAlert size={15}/><span>{issues[0].message}。修正后可运行。</span></div>}
     <Section title={'算法分支 · '+t.members.length}>
+      {origin&&<div className="task-path"><NodeIcon kind={origin.kind}/><span className="ellipsis" data-tip={origin.name}>{origin.name}</span><ChevronRight size={13}/><span className="ellipsis" data-tip={region?.name}>{region?.name}</span></div>}
       {supported.length===0?<p className="annotation">请在流程中添加并连接支持区域限定的算法节点。</p>:
-        <div className="members">{supported.map(n=>{
+        <div className="members">{available.map(n=>{
           const owner=f.tasks.find(x=>x.id!==t.id&&x.members.includes(n.id))
           return <div className="member" key={n.id}>
-            <CheckBox label={n.name} hint={owner?'已绑定到'+owner.name:'选择分支节点 '+n.name} value={t.members.includes(n.id)} disabled={!!owner||!n.enabled} onValue={value=>toggle(n,value)}/>
+            <CheckBox label={n.name} hint={owner?'已绑定到'+owner.name:'选择分支节点 '+n.name} value={t.members.includes(n.id)} disabled={!!owner||(!n.enabled&&!t.members.includes(n.id))} onValue={value=>toggle(n,value)}/>
             {owner?<small className="ellipsis" data-tip={owner.name}>{owner.name}</small>:<NodeIcon kind={n.kind} size={15}/>}
           </div>
-        })}</div>}
+        })}{owned.length>0&&<details className="assigned disclosure">
+          <summary><ChevronRight size={14}/>已分配给其他任务 · {owned.length}</summary>
+          {owned.map(n=><div className="member" key={n.id}><NodeIcon kind={n.kind} size={14}/><span className="ellipsis" data-tip={n.name}>{n.name}</span><span className="push"/><small className="ellipsis">{f.tasks.find(x=>x.members.includes(n.id))?.name}</small></div>)}
+        </details>}</div>}
     </Section>
     <Section title={'判定规则 · '+t.rules.length} aside={<Btn icon={Plus} tip="添加判定规则" disabled={!t.members.length} onClick={()=>editTask(t,d=>d.rules.push(newRule(getStep(f,t.members.at(-1)!))))}/>}>
       {t.rules.map((rule,i)=><RuleEditor rule={rule} index={i} task={t} key={rule.id}/>)}
@@ -186,8 +194,9 @@ export function Tasks(){
         {run?.tasks.length?<div className="table-wrap"><table className="task-evaluation"><thead><tr><th>任务</th><th>本轮值</th><th>期望 / 公差</th><th>结论</th><th>说明</th></tr></thead><tbody>
           {run.tasks.map(t=>{
             const item=f.tasks.find(v=>v.id===t.id)!
+            const readings=ruleReadings(f,run,t)
             return <tr key={t.id} tabIndex={0} data-row="verdict" onClick={()=>selectTask(item)} onKeyDown={rowKey(()=>selectTask(item))} className={mode==='task'&&t.id===task?.id?'selected':''}>
-              <td>{item.name}</td><td className="mono">{t.values.join(' / ')||'—'}</td><td>{item.rules.map(expectation).join(' / ')}</td><td><Badge value={t.verdict} compact/></td><td>{t.reasons.join(' · ')}</td></tr>
+              <td>{item.name}</td><td className="mono" data-tip={readings.map(v=>v.detail).join(' · ')}>{readings.map(v=>v.current).join(' / ')||'—'}</td><td>{readings.map(v=>v.expected).join(' / ')}</td><td><Badge value={t.verdict} compact/></td><td>{t.reasons.join(' · ')}</td></tr>
           })}
         </tbody></table></div>:<Empty icon={ShieldCheck} title={run?'未配置产品判定':'待重新运行'} detail={validate(f)[0]?.message||'按 F5 获取当前配置的判定结果。'}/>}
       </Pane>

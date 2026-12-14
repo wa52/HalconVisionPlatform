@@ -82,9 +82,9 @@ export function teachTemplate(n: Step) {
   if (
     !frame ||
     frame.annotated ||
-    (!run && (s.assets[String(getStep(f, frame.origin)?.params.path)]?.length || 0) > 1)
+    (!run && (s.assets[String(getStep(f, frame.origin)?.params.path)]?.length || 0) > 1&&s.staged[frame.origin]!==frame.key)
   )
-    return notify('请先取得上游当前单帧，不能使用历史图或目录首图', 'error')
+    return notify('请先在读取图像节点中指定当前帧，不能默认使用目录首图', 'error')
   openTemplate(n)
   set({ draw: { ...read().draw!, templateFrame: frame.key } })
 }
@@ -106,6 +106,7 @@ export function teachPosition(n: Step) {
     frame.annotated ||
     !poses ||
     poses.length !== 1 ||
+    input.origin !== frame.origin ||
     input.space !== frame.space ||
     input.key !== frame.key ||
     frame.width !== input.width ||
@@ -224,6 +225,7 @@ export function start(loop = false) {
         progress: 1,
         timings: { ...s.timings, [run.signature]: times },
         cursors: run.state === '成功' ? next : s.cursors,
+        staged:{},
       }))
       let archiveError = ''
       if (p.archive.enabled) {
@@ -253,7 +255,9 @@ export function start(loop = false) {
               : '运行完成'
             : '执行失败')
       set({ phase: again ? 'loop' : 'idle', archiveError, activity, progress: again ? 1 : 0 })
-      if (again) timer = setTimeout(round, 750)
+      if (again) timer = setTimeout(()=>{
+        try{round()}catch(e){stop();showError(e)}
+      }, 750)
       else if (run.errors.length) notify(run.errors[0], 'error')
     }
     tick()
@@ -300,5 +304,5 @@ export function setScenario(scenario: Scenario) {
   if (read().phase !== 'idle') return
   const s = read()
   if (s.scenario === scenario) return
-  set({ scenario, draw: undefined, runs: {}, activity: '样本已切换，待运行' })
+  set({ scenario, draw: undefined, archiveError:'', runs: {}, activity: '样本已切换，待运行' })
 }

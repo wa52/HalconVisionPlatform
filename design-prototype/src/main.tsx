@@ -18,7 +18,7 @@ import {Tooltip} from './ui/kit'
 import {ProjectDialogs} from './ui/ProjectDialogs'
 import {Library,Steps} from './workspaces/Library'
 import {FlowCanvas} from './workspaces/FlowCanvas'
-import {Drawer,ImageDialog} from './workspaces/ImageDesk'
+import {Drawer} from './workspaces/ImageDesk'
 import {Dock} from './workspaces/Results'
 import {Inspector} from './workspaces/Parameters'
 import {useStudio,restore} from './core/store'
@@ -47,9 +47,8 @@ function Workspace(){
   }
 }
 function App(){
-  const dialog=useStudio(s=>s.dialog)
   return <><Shell><Workspace/></Shell>
-    <ProjectDialogs/>{dialog==='viewer'&&<ImageDialog/>}<Tooltip/></>
+    <ProjectDialogs/><Tooltip/></>
 }
 const icon=document.createElement('link')
 icon.rel='icon'

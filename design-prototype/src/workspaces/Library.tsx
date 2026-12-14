@@ -1,5 +1,6 @@
 import {useState} from 'react'
 import {Check,ChevronDown,Plus,Search,LibraryBig, LoaderCircle, X, AlertCircle, Minus} from 'lucide-react'
+import {LayerControls} from './ImageDesk'
 import {Pane} from '../ui/panels'
 import {Btn,Empty,SearchBox} from '../ui/kit'
 import {NodeIcon} from '../ui/nodes'
@@ -49,7 +50,7 @@ export function Steps(){
   const list=(ordered.length===f.nodes.length?ordered:f.nodes).filter(n=>n.name.toLowerCase().includes(query.toLowerCase()))
   return <Pane name="执行步骤" side="left" min={184} initial={218} max={350} id="steps" collapseAt={1140} header={<><h2>执行步骤</h2><span className="count">{f.nodes.length}</span></>}>
     <div className="library-filter"><SearchBox placeholder="查找流程节点" value={query} onChange={search}/></div>
-    <div className="steps scroll">
+    <div className="steps scroll grow">
       {list.map(n=>{
         const row=run?.results.find(r=>r.id===n.id),Icon=active===n.id?LoaderCircle:row?.state==='成功'?Check:row?.state==='失败'?AlertCircle:Minus
         return <button type="button" key={n.id} data-tip={n.name+' · '+(row?.summary||definitions[n.kind].description)} className={'step '+(selection.includes(n.id)?'chosen':'')} aria-pressed={selection.includes(n.id)} onClick={()=>chooseNode(n.id)}>
@@ -61,5 +62,6 @@ export function Steps(){
       })}
       {!list.length&&<Empty title={query?'没有匹配的节点':'流程尚无步骤'} detail="通过流程编排添加节点"/>}
     </div>
+    <LayerControls/>
   </Pane>
 }

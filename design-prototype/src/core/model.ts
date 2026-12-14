@@ -10,6 +10,7 @@ export interface Rect {
   h: number
 }
 export interface Region extends Rect {
+  locked?: boolean
   id: string
   name: string
   enabled: boolean
@@ -186,6 +187,7 @@ export type Mark = {
   label?: string
   tone?: 'ok' | 'bad' | 'info' | 'guide'
   dashed?: boolean
+  maskIndex?: number
 }
 export interface Result {
   id: string
@@ -345,20 +347,20 @@ export const contains = (r: Rect, x: number, y: number) =>
   x >= r.x && x <= r.x + r.w && y >= r.y && y <= r.y + r.h
 export function regionsOf(f: Flow, n: Step): Region[] {
   const shared = bound(f, n.id)
-  if (shared) return [shared]
-  if (Array.isArray(n.params.rois)) return n.params.rois
-  return ['roi', 'templateRoi', 'acceptanceRoi'].flatMap((id) =>
+  if (Array.isArray(n.params.rois)) return shared?[shared]:n.params.rois
+  return [...(shared?[shared]:[]),...(shared?['templateRoi','acceptanceRoi']:['roi', 'templateRoi', 'acceptanceRoi']).flatMap((id) =>
     n.params[id]
       ? [
           {
             ...rectOf(n.params[id] as Rect),
             id,
+            locked: id==='templateRoi',
             name: id === 'roi' ? '检测范围' : id === 'templateRoi' ? '模板' : '允许位置',
             enabled: true,
           },
         ]
       : [],
-  )
+  )]
 }
 export function newRule(n?: Step): Rule {
   const p = n ? ports(n) : []

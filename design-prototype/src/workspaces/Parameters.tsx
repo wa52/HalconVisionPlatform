@@ -55,6 +55,16 @@ function InputFiles({n}:{n:Step}){
   const ref=useRef<HTMLInputElement>(null)
   const path=String(n.params.path),[pending,pendingSet]=useState(false)
   const files=useStudio(s=>s.assets[path])
+  const staged=useStudio(s=>s.staged[n.id])
+  const idle=useStudio(s=>s.phase==='idle')
+  function stageFrame(key:string){
+    if(!files)return
+    const i=files.findIndex(v=>v.key===key)
+    if(i<0||!idle)return
+    set(s=>{const runs={...s.runs};delete runs[s.flowId];return {
+      runs,cursors:{...s.cursors,[n.id+':'+path]:i},staged:{...s.staged,[n.id]:key},draw:undefined,activity:'已定位当前输入帧，待运行'
+    }})
+  }
   function pick(folder:boolean){
     const field=ref.current!;field.toggleAttribute('webkitdirectory',folder);field.multiple=folder;field.value='';field.click()
   }
@@ -71,6 +81,10 @@ function InputFiles({n}:{n:Step}){
     }}/>
     <div className="resource-strip"><FileImage size={17}/><span className="ellipsis" data-tip={path}>{pending?'正在读取…':path.startsWith('local:')?path.slice(path.indexOf('/')+1):path||'尚未选择图像'}</span></div>
     <div className="pair-grid"><Btn icon={FileImage} className="outline" tip="从本机读取一张图像" disabled={pending} onClick={()=>pick(false)}>选择图像</Btn><Btn icon={FolderOpen} className="outline" tip="按文件名读取文件夹，忽略子目录" disabled={pending} onClick={()=>pick(true)}>图像序列</Btn></div>
+    {files&&files.length>1&&<Field stack label="指定当前帧"><select aria-label="指定当前帧" value={staged||''} disabled={!idle} onChange={e=>stageFrame(e.target.value)}>
+      <option value="" disabled>按运行序列推进</option>
+      {files.map((file,i)=><option key={file.key} value={file.key}>{i+1} · {file.name}</option>)}
+    </select></Field>}
     {path!==baseName&&<Btn tip="切换至配套演示图像序列" icon={RefreshCcw} onClick={()=>param(n.id,'path',baseName)}>使用示例序列</Btn>}
     <span className="annotation">{files?files.length+' 张 · 按文件名逐轮读取。本机图片供预览与范围编辑，不附加模拟识别结果。':'内置图像可用顶部演示菜单切换，设备与推理均为模拟。'}</span>
   </Section>

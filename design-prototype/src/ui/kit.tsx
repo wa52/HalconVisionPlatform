@@ -90,7 +90,7 @@ export function SearchBox({value,onChange,placeholder}:{value:string;onChange:(v
     {value&&<Btn size={14} icon={X} tip="清除搜索" onClick={()=>onChange('')}/>}</div>
 }
 export function Badge({value,compact=false}:{value:string;compact?:boolean}){
-  const ok=['OK','成功','已连接','有效'].includes(value),ng=['NG','失败','失测'].includes(value),error=['ERROR','读取错误','已取消'].includes(value),busy=value.includes('运行中')
+  const ok=['OK','成功','已连接','有效'].includes(value),ng=['NG','失败','失测','未检出'].includes(value),error=['ERROR','读取错误','已取消'].includes(value),busy=value.includes('运行中')
   const Icon=ok?CircleCheck:ng?CircleX:error?CircleAlert:busy?LoaderCircle:MinusCircle
   return <span className={'badge '+(ok?'positive':ng?'negative':error?'warning':busy?'busy':'neutral')+(compact?' compact':'')}><Icon size={compact?13:15} className={busy?'spin':''} aria-hidden/>{value}</span>
 }
@@ -107,15 +107,15 @@ export function Numeric({value,unit,onValue,...rest}:Omit<InputHTMLAttributes<HT
   const commit=()=>{
     if(!text.trim()||!Number.isFinite(Number(text))){setText(String(value));notify('请输入有效数字','error');return}
     const v=Number(text)
+    setText(String(value))
     if(v!==value)onValue(v)
-    setText(String(v))
   }
   return <div className="numeric"><input type="number" ref={ref} step="any" {...rest} value={text} onChange={e=>{const v=e.target.value;setText(v)}} onBlur={commit} onKeyDown={e=>{if(e.key==='Enter'){e.preventDefault();e.currentTarget.blur()}else if(e.key==='Escape'){setText(String(value));e.stopPropagation()}}}/>{unit&&<small>{unit}</small>}</div>
 }
 export function TextEntry({value,onValue,...props}:Omit<InputHTMLAttributes<HTMLInputElement>,'value'|'onChange'>&{value:string;onValue:(v:string)=>void}){
   const [text,setText]=useState(value)
   useEffect(()=>setText(value),[value])
-  return <input {...props} value={text} onChange={e=>setText(e.target.value)} onBlur={()=>{if(text!==value)onValue(text)}} onKeyDown={e=>{if(e.key==='Enter'){e.preventDefault();e.currentTarget.blur()}else if(e.key==='Escape'){setText(value);e.stopPropagation()}}}/>
+  return <input {...props} value={text} onChange={e=>setText(e.target.value)} onBlur={()=>{if(text!==value){setText(value);onValue(text)}}} onKeyDown={e=>{if(e.key==='Enter'){e.preventDefault();e.currentTarget.blur()}else if(e.key==='Escape'){setText(value);e.stopPropagation()}}}/>
 }
 export function CheckBox({label,value,onValue,disabled=false,hint}:{label:string;value:boolean;onValue:(v:boolean)=>void;disabled?:boolean;hint?:string}){
   return <label className="check" data-tip={hint||label}><input type="checkbox" checked={value} disabled={disabled} onChange={e=>onValue(e.target.checked)}/><span>{label}</span></label>

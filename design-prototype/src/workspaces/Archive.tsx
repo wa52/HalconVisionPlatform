@@ -27,7 +27,7 @@ function Preferences({close}:{close:()=>void}){
   const accept=()=>{
     if(!valid||s.phase!=='idle')return
     changeProject(p=>{p.archive={enabled,directory:name.trim()}})
-    set({archiveError:''})
+    set({archiveError:'',...(!enabled&&s.scenario==='archiveError'?{scenario:'normal' as const,runs:{}}:{})})
     notify('归档配置已应用，保存项目后可恢复','ok')
     close()
   }

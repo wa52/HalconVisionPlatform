@@ -77,27 +77,35 @@ function Runner(){
 }
 function StatusBar(){
   const s=useStudio(),run=useStudio(currentRun)
-  const busy=!!s.active
+  const busy=s.phase!=='idle'
   return <footer className="statusbar">
-    <div className="status-main"><i className={'lamp '+(s.phase==='idle'?'idle':'')}/><span className="ellipsis" data-tip={s.activity}>{s.activity}</span></div>
+    {s.notice?<div className={'notice '+s.notice.tone} role="status">
+      {s.notice.tone==='error'?<TriangleAlert size={15}/>:<Check size={15}/>}<span data-tip={s.notice.message}>{s.notice.message}</span>
+      <Btn icon={X} tip="关闭通知" size={13} onClick={()=>set({notice:undefined})}/>
+    </div>:<div className="status-main"><i className={'lamp '+(s.phase==='idle'?'idle':'')}/><span className="ellipsis" data-tip={s.activity}>{s.activity}</span></div>}
     {s.open&&<><i className="divider"/><span className="status-device">{s.camera.connected?<Camera size={14}/>:<CameraOff size={14}/>}{s.camera.connected?'演示相机已连接':'相机未连接'}</span>
     <span className="status-archive"><Archive size={13}/>{s.archiveError?'归档异常':s.project.archive.enabled?'自动归档':'归档关闭'}</span></>}
     <span className="push"/>
-    {s.open&&run&&<><span className="mono round">#{String(run.seq).padStart(4,'0')}</span><span className="mono timing"><Clock3 size={13}/>{run.ms.toFixed(2)} ms</span><span className="status-exec">执行{run.state}</span><i className="divider"/></>}
-    <span className="verdict">产品判定 <Badge value={busy&&s.phase==='single'?'运行中':run?.verdict||(!s.open?'未打开':s.runs[s.flowId]?'待重新运行':'未运行')} compact/></span>
+    {s.open&&run&&<>{busy&&<span>上轮</span>}<span className="mono round">#{String(run.seq).padStart(4,'0')}</span><span className="mono timing"><Clock3 size={13}/>{run.ms.toFixed(2)} ms</span><span className="status-exec">执行{run.state}</span><i className="divider"/></>}
+    <span className="verdict">产品判定 <Badge value={busy?'运行中':run?.verdict||(!s.open?'未打开':s.runs[s.flowId]?'待重新运行':'未运行')} compact/></span>
   </footer>
 }
 export function useKeys(){
   useEffect(()=>{
     function handler(e:KeyboardEvent){
       const s=read(),editing=(e.target as Element)?.closest('input,textarea,select,[contenteditable=true]')
+      const executionKey=['F5','F6','F7'].includes(e.key)
+      const saveKey=(e.ctrlKey||e.metaKey)&&e.key.toLowerCase()==='s'
+      if(executionKey||saveKey)e.preventDefault()
+      if(e.key==='F7'){stop();return}
       if(document.querySelector('dialog[open]'))return
       if(e.key==='Escape'&&s.draw){set({draw:undefined});notify('已取消绘制');return}
       if(!s.open||e.repeat)return
       const cmd=e.ctrlKey||e.metaKey
-      if(cmd&&e.key.toLowerCase()==='s'){e.preventDefault();void persist().catch(showError);return}
+      if((executionKey||saveKey)&&editing instanceof HTMLElement)editing.blur()
+      if(saveKey){void persist().catch(showError);return}
+      if(executionKey){start(e.key==='F6');return}
       if(editing)return
-      if(['F5','F6','F7'].includes(e.key)){e.preventDefault();if(e.key==='F7')stop();else start(e.key==='F6');return}
       if(s.page==='graph'||s.page==='image'||s.page==='tasks'||s.page==='settings'){
         if(cmd&&['z','y'].includes(e.key.toLowerCase())){e.preventDefault();history(e.shiftKey||e.key.toLowerCase()==='y')}
         else if(s.page==='graph'){
@@ -107,14 +115,14 @@ export function useKeys(){
         }
       }
     }
-    const before=(e:BeforeUnloadEvent)=>{if(read().dirty){e.preventDefault();e.returnValue=true}}
+    const before=(e:BeforeUnloadEvent)=>{const s=read();if(s.dirty||s.phase!=='idle'||Object.values(s.studies).some(x=>x.observations.length)){e.preventDefault();e.returnValue=true}}
     window.addEventListener('keydown',handler);window.addEventListener('beforeunload',before)
     return ()=>{window.removeEventListener('keydown',handler);window.removeEventListener('beforeunload',before)}
   },[])
 }
 export function Shell({children}:{children:ReactNode}){
   useKeys()
-  const {notice,phase,progress,importNote}=useStudio()
+  const {phase,progress,importNote}=useStudio()
   return <div className="app">
     <header className="topbar">
       <div className="identity" data-tip="HalconVisionPlatform · 工业视觉检测平台"><img src={mark} alt=""/><strong>HalconVisionPlatform</strong></div>
@@ -126,6 +134,6 @@ export function Shell({children}:{children:ReactNode}){
       {importNote&&<div className="import-note"><TriangleAlert size={15}/><span>{importNote}</span><Btn icon={X} tip="关闭导入提示" onClick={()=>set({importNote:''})}/></div>}
       {children}
     </div></div><StatusBar/>
-    {notice&&<div className={'notice '+notice.tone} role="status">{notice.tone==='error'?<TriangleAlert size={16}/>:<Check size={16}/>}<span>{notice.message}</span><Btn icon={X} tip="关闭通知" size={14} onClick={()=>set({notice:undefined})}/></div>}
+
   </div>
 }

@@ -43,15 +43,24 @@ export function Overlay({marks,rois,selectedId,scale,x,y,width,height,small,live
   const shapes:ScreenMark[]=marks.map(m=>({rect:project(m.rect),type:m.type,label:m.label,color:tones[m.tone||'ok'],dash:m.dashed}))
   const ordered=rois.filter(r=>r.enabled&&r.w>0&&r.h>0).sort((a,b)=>Number(a.id===selectedId)-Number(b.id===selectedId))
   const frames=ordered.map(r=>({type:'rect' as const,rect:project(live&&r.id===selectedId?live:r),color:r.id===selectedId?'#ffcc59':'#83ceff',label:r.name,dash:r.id!==selectedId,muted:true}))
-  const labels=showLabels?placeLabels([...frames,...shapes],width,height,small):[]
+  // Mount a matching region and its score together to keep small apertures unobstructed.
+  const merged=frames.map(frame=>{
+    const r=frame.rect
+    const match=shapes.find(s=>s.label&&s.label.split('  ')[0]===frame.label&&s.rect.x+s.rect.w/2>=r.x&&s.rect.x+s.rect.w/2<r.x+r.w&&s.rect.y+s.rect.h/2>=r.y&&s.rect.y+s.rect.h/2<r.y+r.h)
+    if(!match)return frame
+    const combined={...frame,label:match.label,color:match.color}
+    match.label=undefined
+    return combined
+  })
+  const labels=showLabels?placeLabels([...merged,...shapes],width,height,small):[]
   return <svg width={width} height={height} className="overlay" aria-label="检测与区域叠加">
     <g className="geometry">{shapes.map((m,i)=><Shape key={i} m={m} small={small}/>)}</g>
     {ordered.map((r,i)=>{
       const m=frames[i],{x,y,w,h}=m.rect
       const handles=[['nw',x,y],['ne',x+w,y],['se',x+w,y+h],['sw',x,y+h],...(w>32&&h>32?[['n',x+w/2,y],['s',x+w/2,y+h],['e',x+w,y+h/2],['w',x,y+h/2]]:[])] as [string,number,number][]
       return <g key={r.id} data-roi={r.id}><Shape m={m} small={small}/>
-        {editable&&<rect x={x} y={y} width={w} height={h} className="roi-move" onPointerDown={e=>onDrag(e,'move',r)}/>}
-        {editable&&selectedId===r.id&&handles.map(([key,hx,hy])=><rect key={key} data-grip={key} x={hx-4.5} y={hy-4.5} width="9" height="9" rx="1" fill="#ffcc59" stroke="#422d09" strokeWidth={1} style={{cursor:key+'-resize',pointerEvents:'all'}} onPointerDown={e=>onDrag(e,key,r)}/>)}
+        {editable&&!r.locked&&<rect x={x} y={y} width={w} height={h} className="roi-move" onPointerDown={e=>onDrag(e,'move',r)}/>}
+        {editable&&!r.locked&&selectedId===r.id&&handles.map(([key,hx,hy])=><rect key={key} data-grip={key} x={hx-4.5} y={hy-4.5} width="9" height="9" rx="1" fill="#ffcc59" stroke="#422d09" strokeWidth={1} style={{cursor:key+'-resize',pointerEvents:'all'}} onPointerDown={e=>onDrag(e,key,r)}/>)}
       </g>
     })}
     {live&&!selectedId&&<Shape small={false} m={{rect:project(live),type:'rect',color:'#ffcc59',dash:true}}/>}

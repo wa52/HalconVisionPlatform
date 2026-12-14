@@ -50,7 +50,7 @@ export interface DrawTarget {
   templateFrame?: string
   sourceIdentity?: string
 }
-export type DockTab = 'results' | 'values' | 'logs' | 'performance' | 'problems'
+export type DockTab = 'roi' | 'results' | 'values' | 'logs' | 'performance' | 'problems'
 export type SettingsTab = '相机采集' | '检测显示' | '模型配置'
 export type ProjectHistory = { past: Flow[]; future: Flow[] }
 export type Phase = 'idle' | 'single' | 'loop' | 'stopping'
@@ -75,9 +75,11 @@ interface Studio {
   studies: Record<string, Study>
   assets: Record<string, Asset[]>
   cursors: Record<string, number>
+  staged:Record<string,string>
   taskId: string
   regionId: string
   roiId: string
+  imageViews:Record<string,{mode:string;extras:string[]}>
   draw?: DrawTarget
   settingsTab: SettingsTab
   camera: Camera
@@ -140,8 +142,9 @@ export const useStudio = create<Studio>(() => ({
   archive: demoHistory,
   archiveError: '',
   studies: {},
+  imageViews:{},
   assets: {},
-  cursors: {},
+  cursors: {},  staged:{},
   settingsTab: '相机采集',
   camera: idleCamera(),
   histories: {},
@@ -189,6 +192,7 @@ export function chooseNode(id: string, focus = false) {
     edge: '',
     draw: undefined,
     roiId: '',
+    ...(read().dock==='roi'?{dock:'results' as const}:{}),
     ...(focus ? { viewportRequest: { id: uid(), node: id } } : {}),
   })
 }
@@ -202,7 +206,7 @@ export function switchFlow(id: string) {
     return
   }
   const f = read().project.flows.find((f) => f.id === id)
-  if (f && f.id !== read().flowId) set({ ...view(f), viewportRequest: undefined, activity: '已切换流程' })
+  if (f && f.id !== read().flowId) set({ ...view(f),...(read().scenario==='ambiguous'&&!f.nodes.some(n=>n.kind==='quick-match')?{scenario:'normal' as const,runs:{}}:{}), viewportRequest: undefined, activity: '已切换流程' })
 }
 export function changeProject(fn: (p: Project) => void) {
   set((s) => ({
@@ -371,9 +375,10 @@ export async function enterProject(
     clipboard: undefined,
     draw: undefined,
     runs: seed ? { [f.id]: runDemo(f, { scenario: 'normal', seq, archive: true }) } : {},
-    cursors: {},
+    cursors: {},    staged:{},
     timings: {},
     studies: {},
+    imageViews:{},
     camera: idleCamera(),
     seq,
     scenario: 'normal',
