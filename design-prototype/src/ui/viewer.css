@@ -1,0 +1,30 @@
+.viewer{min-height:0;min-width:0;display:flex;flex-direction:column;flex:1;background:var(--paper)}
+.stage{overflow:hidden;isolation:isolate;display:flex;align-items:stretch;position:relative;cursor:grab;background:var(--stage);touch-action:none;user-select:none;min-height:94px;flex:1;min-width:0}
+.stage:focus-visible{outline-offset:-2px}
+.stage:active{cursor:grabbing}
+.stage.drawing,.stage.drawing:active{cursor:crosshair}
+.stage .pixels,.overlay{position:absolute;left:0;top:0;pointer-events:none}
+.pixels img,.pixels canvas{display:block;width:100%;height:100%;user-select:none;pointer-events:none}
+.pixels.gray img{filter:grayscale(1)}.pixels.blur img{filter:blur(1.5px)}
+.overlay{overflow:hidden}
+.overlay .geometry{filter:drop-shadow(0 0 1px #01191fb3)}
+.overlay .roi-move{fill:transparent;pointer-events:all;cursor:move}
+.image-foot,.preview-note{display:flex;min-height:28px;align-items:center;gap:13px;padding:4px 12px;color:#d6e2ea;background:#303942;flex-wrap:wrap;font-size:11.5px;flex:none}
+.image-foot .mono,.preview-note .mono{font-size:11px}
+.image-foot .ellipsis{flex:1 1 110px}
+.image-foot .coords{min-width:106px;text-align:right}
+.preview{display:flex;flex-direction:column;min-height:202px;height:clamp(218px,32vh,348px);max-height:45%;flex:none;border-bottom:1px solid var(--line)}
+.preview-note{background:var(--field);color:var(--mute);padding:4px 14px;min-height:26px}
+.image-tools{flex-shrink:0;gap:2px 4px;--control:28px}
+.image-tools .toolset{gap:1px}
+.compact-viewer .image-tools{min-height:38px;padding:4px 10px 4px var(--pad);--control:26px}
+.compact-viewer .image-tools .btn.square svg{width:15px;height:15px}
+.compact-viewer .image-tools h3{font-size:12.5px}
+.viewer-source{min-width:0;max-width:100%}
+.debug-source{display:flex;flex-wrap:wrap;gap:10px;align-items:center;max-width:100%}
+.debug-source>span{font-weight:600;color:var(--ink);max-width:148px}
+.debug-source select{width:auto;max-width:160px;font-size:12.5px}
+.debug-source .menu .btn{font-size:12px;padding-inline:6px}
+.draw-hint{padding:4px 15px;display:flex;gap:9px;align-items:center;flex:none;min-height:35px;background:var(--warn-bg);color:#704010;--control:25px;font-size:12.5px}
+.draw-hint span{flex:1}
+.compact-viewer .stage .empty{padding:10px;font-size:12px}
