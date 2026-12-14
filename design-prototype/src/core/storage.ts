@@ -40,6 +40,15 @@ export async function readArchive(p: Project) {
   )
   return items.filter((v) => v.projectId === p.id).sort((a, b) => b.run.at.localeCompare(a.run.at))
 }
+/** Persist synthetic rows separately so their identities and timestamps survive reloads. */
+export async function sampleLedger(projectId:string,create:(before:number)=>RecordEntry[],before:number){
+  const key='sample-ledger:'+projectId
+  const found=await get<RecordEntry[]>(key,store())
+  if(found)return found
+  const rows=create(before)
+  await set(key,rows,store())
+  return rows
+}
 export async function readAssets(p: Project) {
   const keys = [
     ...new Set(

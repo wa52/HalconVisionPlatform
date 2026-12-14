@@ -238,12 +238,12 @@ export function archiveEntry(p: Project, f: Flow, run: Run): RecordEntry {
   }
   return { project: p.name, projectId: p.id, flow: f, run, directory: p.archive.directory, resources }
 }
-export function demoArchive(p: Project) {
+export function demoArchive(p: Project,before=Date.now()) {
   const flow = p.flows[0]
   return Array.from({ length: 56 }, (_, i) => {
     const seq = 127 - i
     const scenario = i % 17 === 8 ? 'error' : i % 6 === 1 ? 'missing' : 'normal'
-    const at = new Date(Date.now() - (i + 1) * 74561).toISOString()
+    const at = new Date(before - (i + 1) * 74561).toISOString()
     const entry = archiveEntry(p, flow, runDemo(flow, { seq, scenario, at, archive: true }))
     if (i === 11) entry.error = '模拟校验错误 · 记录摘要不匹配，已隔离本条结果'
     return entry

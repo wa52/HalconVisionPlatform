@@ -10,6 +10,7 @@ import {NodeIcon} from '../ui/nodes'
 import {Viewer} from '../ui/Viewer'
 import {DisplaySettings} from './DisplaySettings'
 import {rowKey} from './Results'
+import {ModelEvidence} from './ModelEvidence'
 
 const adapters={
   DirectShow:'Windows 摄像头',
@@ -145,13 +146,14 @@ function ModelRegistry(){
         <tbody>{filtered.map(item=>{
           const {flow,node:n}=item
           const choose=()=>select(n.id)
-          return <tr key={flow.id+n.id} data-row="binding" tabIndex={0} onClick={choose} onKeyDown={rowKey(choose)} className={item===row?'selected':''}>
+          return <tr key={flow.id+n.id} aria-selected={item===row} data-row="binding" tabIndex={0} onClick={choose} onKeyDown={rowKey(choose)} className={item===row?'selected':''}>
             <td><span className="ellipsis" data-tip={flow.name}>{flow.name}</span></td><td><span className="inline"><NodeIcon kind={n.kind}/><span className="ellipsis" data-tip={n.name}>{n.name}</span></span></td>
             <td><span className="ellipsis" data-tip={String(n.params.modelPackage||'未绑定')}>{String(n.params.modelPackage||'—')}</span></td><td className="mono">{String(n.params.deviceRuntime).toUpperCase()} · {Number(n.params.deviceIndex)}</td>
             <td>{simulated(n)?'演示':n.params.modelPackage?'仅名称':'未配置'}</td>
           </tr>
         })}</tbody>
       </table></div>:<Empty icon={Blocks} title={query?'没有匹配的绑定':'项目还没有深度学习节点'} detail={query?'尝试其他名称。':'从节点库添加目标检测、分类或语义分割节点。'}/>}
+      {row&&<ModelEvidence key={row.flow.id+row.node.id} flow={row.flow} node={row.node}/>}
     </main>
     <Pane side="right" id="model-details" name="模型配置" min={300} initial={357} max={515} collapseAt={860}>
       {node?<><Section title="绑定信息">

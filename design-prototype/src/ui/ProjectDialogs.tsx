@@ -97,7 +97,7 @@ function ProjectAction({kind}:{kind:DialogName}){
         {needsFile&&<><label className="file-drop"><Upload size={23}/><strong>{file?.name||'选择配置文件'}</strong><input type="file" aria-label={title} accept={kind==='importZip'?'.zip':'.json,.hvproj'} onChange={e=>setFile(e.target.files?.[0])}/></label>
           <p className="annotation">{kind==='importZip'?'仅提取 ZIP 内的单份配置，不导入原图和模型。':kind==='importFlow'?'支持原型 JSON 和 .flow.json，自动重映射节点、区域与任务。':'支持 .design.json 和单文件 .hvproj v1 / v2。正式项目只读，导入后使用独立副本。'}</p></>}
         {kind==='close'&&<p>关闭当前项目并结束本次设备会话。已保存的项目仍可重新打开。</p>}
-        {kind==='reset'&&<p>打开初始的 FL-06 精密法兰样例，包含端面检测、孔径测量与定位复检三个流程。</p>}
+        {kind==='reset'&&<p>打开 FL-06 精密法兰的独立副本，包含端面检测、孔径测量与定位复检三个流程。保存副本会保留之前的项目。</p>}
         {kind==='removeFlow'&&<p>确定移除“{f.name}”和它的节点、任务、显示配置吗？此操作无法撤销。</p>}
         {leaving&&s.dirty&&<label className="check callout"><input type="checkbox" checked={saveFirst} onChange={e=>setSaveFirst(e.target.checked)}/>先保存当前项目的未保存更改</label>}
         {lost?<p className="error-box"><AlertTriangle size={16}/>当前会话的测量记录将清空，请先导出需要保留的报告。</p>:null}

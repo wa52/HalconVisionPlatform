@@ -3,7 +3,8 @@ import {Archive as ArchiveIcon,ArrowDown,ArrowRight,Box,Boxes,Check,ChevronDown,
 import {type RecordEntry,type Resource,displayTime,getStep,short,fullValue,fieldLabel,ports,pad} from '../core/model'
 import {useStudio,notify,set,read,changeProject,showError,reloadHistory} from '../core/store'
 import {download} from '../core/documents'
-import {expectation} from '../core/decision'
+import {ruleReadings} from '../core/decision'
+import {ArchiveMap} from './ArchiveMap'
 import {Pane} from '../ui/panels'
 import {Badge,Btn,CheckBox,CopyValue,Empty,Field,Menu,Modal,SearchBox,Section,Toggle} from '../ui/kit'
 import {NodeIcon} from '../ui/nodes'
@@ -39,7 +40,6 @@ function Preferences({close}:{close:()=>void}){
           <input value={name} onChange={e=>write(e.target.value)} list="archive-directories" aria-label="归档目录" maxLength={120} placeholder="输入名称或选择已有目录"/>
         </Field>
         <datalist id="archive-directories">{names.map(v=><option key={v} value={v}/>)}</datalist>
-        {names.length>1&&<div className="inline wrap">{names.map(v=><Btn key={v} icon={Folder} tip={v} onClick={()=>write(v)} active={name===v}><span className="ellipsis">{v}</span></Btn>)}</div>}
         <div className="callout"><Info size={16}/>此目录是本浏览器内的逻辑分组。保留每轮完整结果和配置，不写入正式归档，不打包原图和模型。</div>
       </div>
       <div className="modal-actions"><Btn tip="取消设置" className="outline" onClick={close}>取消</Btn><Btn tip="应用当前项目的归档设置" type="submit" className="primary" disabled={!valid||s.phase!=='idle'}>应用设置</Btn></div>
@@ -62,7 +62,7 @@ function Results({entry:e}:{entry:RecordEntry}){
     <Section title={'历史任务 · '+run.tasks.length}>
       {run.tasks.length?run.tasks.map(task=><div key={task.id} className="history-task">
         <div className="inline"><strong className="ellipsis" data-tip={task.name}>{task.name}</strong><small className="muted">{task.required?'必检':'可选'}</small><span className="push"/><Badge value={task.verdict} compact/></div>
-        <div className="flex wrap"><span>实测 {task.values.join(' / ')||'—'}</span><span className="muted">期望 {flow.tasks.find(t=>t.id===task.id)?.rules.map(expectation).join(' / ')}</span></div>
+        {ruleReadings(flow,run,task).map(r=><div className="task-comparison" key={r.id} data-tip={r.detail}><span><small>实测</small> {r.current}</span><span><small>期望</small> {r.expected}</span></div>)}
         {task.verdict!=='OK'&&<div className="annotation">{[...new Set(task.reasons)].join(' · ')}</div>}
       </div>):<p className="annotation">该轮没有配置产品判定。</p>}
     </Section>
@@ -84,13 +84,7 @@ function Snapshot({entry}:{entry:RecordEntry}){
       <div className="flex wrap">{f.nodes.length} 个节点　{f.edges.length} 条连接　{f.tasks.length} 项任务</div>
       <p className="annotation">执行时的配置副本，只读查看。快照不含原图或模型，不能直接复现本轮检测。</p>
     </div>
-    <Section title="节点与端口连接">
-      {f.nodes.map(n=><details className="archive-disclosure" key={n.id}>
-        <summary data-tip={'查看 '+n.name+' 的归档参数'}><ChevronRight size={14}/><NodeIcon size={15} kind={n.kind}/><strong className="ellipsis">{n.name}</strong><span className="push"/><span className="muted small">{n.enabled?'启用':'停用'}</span></summary>
-        {f.edges.filter(e=>e.target===n.id).map(e=><div className="flex archive-in" key={e.id}><span>{getStep(f,e.source)?.name} · {e.from}</span><ArrowRight size={13}/><code>{e.to}</code></div>)}
-        <pre>{fullValue(n.params)}</pre>
-      </details>)}
-    </Section>
+    <ArchiveMap entry={entry}/>
     <Section title="命名区域与判定规则" open={false}><pre>{fullValue({regions:f.regions,tasks:f.tasks})}</pre></Section>
     <Section title="完整流程快照" open={false}><pre>{fullValue(f)}</pre></Section>
   </>
@@ -144,12 +138,17 @@ export function ArchiveDesk(){
   const [dialog,show]=useState(false),[busy,refreshing]=useState(false)
   const [p,go]=useState(0),[q,search]=useState(''),[filter,apply]=useState('全部')
   const [id,select]=useState(''),[tab,open]=useState<Tab>('历史结果')
+  const [scope,range]=useState('本页'),[execution,status]=useState('全部')
+  const byPage=scope==='本页'
   const archive=s.archive.filter(e=>e.directory===prefs.directory&&e.projectId===s.project.id)
-  const pages=Math.max(1,Math.ceil(archive.length/pagesize)),page=Math.min(p,pages-1)
-  const current=archive.slice(page*pagesize,(page+1)*pagesize)
-  const rows=current.filter(e=>(filter==='全部'||label(e)===filter)&&(e.error?'读取错误':[
-    e.project,e.flow.name,e.run.id,e.run.state,e.run.verdict,'#'+e.run.seq
-  ].join(' ')).toLowerCase().includes(q.trim().toLowerCase()))
+  const matches=(e:RecordEntry)=>(filter==='全部'||label(e)===filter)&&(execution==='全部'||!e.error&&execution===e.run.state)&&(e.error?'读取错误':[
+    e.project,e.flow.name,e.run.id,e.run.state,e.run.verdict,'#'+e.run.seq,formatDate(e.run.at),displayTime(e.run.at),scenarioNames[e.run.scenario]
+  ].join(' ')).toLowerCase().includes(q.trim().toLowerCase())
+  const listing=byPage?archive:archive.filter(matches)
+  const pages=Math.max(1,Math.ceil(listing.length/pagesize)),page=Math.min(p,pages-1)
+  const current=listing.slice(page*pagesize,(page+1)*pagesize)
+  const rows=byPage?current.filter(matches):current
+  const changed=()=>{if(!byPage)go(0);select('')}
   const entry=rows.find(e=>e.run.id===id)||rows[0]
   async function refresh(){
     refreshing(true)
@@ -166,29 +165,37 @@ export function ArchiveDesk(){
         <Btn icon={RefreshCcw} tip="刷新归档" disabled={busy} onClick={()=>void refresh()}/>
       </div>
       <div className="archive-filters flex wrap">
-        <SearchBox value={q} onChange={search} placeholder="本页筛选 · 项目、流程、结论或运行 ID"/>
-        <Menu tip="按历史结论筛选本页" icon={Filter} align="right" label={filter}>
-          {['全部','OK','NG','ERROR','未配置','读取错误'].map(v=><Btn key={v} icon={filter===v?Check:Filter} tip={'历史结论 '+v} active={filter===v} onClick={()=>apply(v)}>{v}</Btn>)}
+        <select aria-label="归档检索范围" value={scope} onChange={e=>{range(e.target.value);go(0);select('')}}>
+          <option>本页</option><option>当前目录</option>
+        </select>
+        <SearchBox value={q} onChange={value=>{changed();search(value)}} placeholder="筛选项目、流程、日期或运行 ID"/>
+        <select value={execution} aria-label="筛选流程执行状态" onChange={e=>{changed();status(e.target.value)}}>
+          <option value="全部">执行状态</option><option value="成功">执行成功</option><option value="失败">执行失败</option>
+        </select>
+        <Menu tip="按历史产品判定筛选" icon={Filter} align="right" label={filter==='全部'?'产品判定':filter}>
+          {['全部','OK','NG','ERROR','未配置','读取错误'].map(v=><Btn key={v} icon={filter===v?Check:Filter} tip={'历史结论 '+v} active={filter===v} onClick={()=>{changed();apply(v)}}>{v}</Btn>)}
         </Menu>
       </div>
       {s.archiveError&&<div className="callout failure"><CircleAlert size={17}/>{s.archiveError}，上轮结果仍可在运行监控查看。</div>}
       {busy?<Empty title="读取本地归档中…"/>:rows.length?<div className="table-wrap" key={page}>
-        <table className="archive-table"><thead><tr><th>完成时间</th><th>项目</th><th>流程</th><th>历史结论</th><th>耗时 (ms)</th><th>运行 ID</th></tr></thead>
+        <table className="archive-table"><thead><tr><th>完成时间</th><th>轮次</th><th>项目</th><th>流程</th><th>执行</th><th>产品判定</th><th className="number">耗时 (ms)</th><th>运行 ID</th></tr></thead>
           <tbody>{rows.map(e=>{
             const pick=()=>select(e.run.id)
             return <tr key={e.run.id} data-row="archive" tabIndex={0} aria-selected={entry===e} className={entry===e?'selected':''} onClick={pick} onKeyDown={rowKey(pick)}>
               <td className="mono"><span data-tip={e.run.at}>{e.error?'—':<><span className="muted">{formatDate(e.run.at).slice(5)}</span> {displayTime(e.run.at)}</>}</span></td>
+              <td className="mono muted">{e.error?'—':'#'+e.run.seq}</td>
               <td><span className="ellipsis" data-tip={e.error||e.project}>{e.error?'不可读取':e.project}</span></td>
               <td><span className="ellipsis" data-tip={!e.error?e.flow.name:''}>{e.error?'—':e.flow.name}</span></td>
+              <td>{e.error?'—':<Badge value={e.run.state} compact/>}</td>
               <td><Badge value={label(e)} compact/></td>
               <td className="mono number">{e.error?'—':e.run.ms.toFixed(2)}</td>
               <td className="mono"><span data-tip={!e.error?e.run.id:''}>{e.error?'—':short(e.run.id)}</span></td>
             </tr>
           })}</tbody>
         </table>
-      </div>:<Empty icon={History} title={archive.length?'本页没有匹配记录':'当前目录没有历史记录'} detail={archive.length?'调整筛选条件或切换页码。':'开启自动归档，完整运行一轮以保存记录。'}/>}
+      </div>:<Empty icon={History} title={archive.length?scope+'没有匹配记录':'当前目录没有历史记录'} detail={archive.length?'调整筛选条件或切换页码。':'开启自动归档，完整运行一轮以保存记录。'}/>}
       <div className="archive-pages inline wrap">
-        <span>本页 {rows.length} / {current.length} 条</span><span className="divider"/><span>{archive.length} 条记录</span>
+        <span>{byPage?'本页 '+rows.length+' / '+current.length:'匹配 '+listing.length} 条</span><span className="divider"/><span>{archive.length} 条记录</span>
         <span className="push"/>
         <Btn tip="上一页归档" icon={ChevronLeft} disabled={busy||page===0} onClick={()=>go(page-1)}/>
         <span className="mono">{page+1} / {pages}</span>

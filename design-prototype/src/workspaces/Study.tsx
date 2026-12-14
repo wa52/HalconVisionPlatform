@@ -8,6 +8,9 @@ import {useStudio,currentRun,flowOf,set,showError,notify,goToNode} from '../core
 import {Badge,Btn,Empty,Field,Menu,Modal,Numeric,Section,TextEntry} from '../ui/kit'
 import {Pane} from '../ui/panels'
 import {rowKey} from './Results'
+import {Segments} from '../ui/kit'
+import {SelectStudySource,StudySource} from './StudySource'
+import {isSampleProject} from '../core/store'
 
 const signed=(v:number|null,digits=4)=>v===null?'—':(v>0?'+':'')+formatNumber(v,digits)
 const sampleName=(n:number)=>'S-'+String(n).padStart(3,'0')
@@ -68,13 +71,15 @@ function StatSummary({study}:{study:Study}){
 const pageSize=100
 export function StudyDesk(){
   const s=useStudio(),flow=flowOf(s),run=currentRun(s)
-  const available=fields(flow),example=s.project.id==='demo-flange'&&['端面检测','孔径测量'].includes(flow.name)
+  const available=fields(flow),example=isSampleProject(s.project.id)&&['端面检测','孔径测量'].includes(flow.name)
   const saved=s.studies[flow.id]
   const study=saved&&(saved.observations.length||available.some(x=>x.id===saved.field))?saved:newStudy(flow,example)
   const choices=fields(study.observations.length?study.flow:flow)
   const observations=study.observations
   const locked=observations.length>0
-  const [sample,write]=useState(sampleName(observations.length+1))
+  const [source,showSource]=useState(false)
+  const sample=s.sampleNames[flow.id]??sampleName(observations.length+1)
+  const write=(next:string)=>set(state=>({sampleNames:{...state.sampleNames,[flow.id]:next}}))
   const [id,select]=useState('')
   const [page,paginate]=useState(0)
   const [reset,confirm]=useState(false)
@@ -84,7 +89,7 @@ export function StudyDesk(){
   const [node,port]=study.field.split(':')
   const result=run?.results.find(n=>n.id===node)
   const value=result?.outputs[port]
-  const raw=run?.state==='成功'&&result?.state==='成功'&&typeof value==='number'?value:null
+  const raw=!mismatch&&run?.state==='成功'&&result?.state==='成功'&&result.frame&&!result.frame.annotated&&typeof value==='number'&&Number.isFinite(value)?value:null
   const valid=observations.filter(r=>r.value!==null).length
   const reason=s.phase!=='idle'?'等待流程结束':mismatch?'配置已更改，需新建验证':repeated?'已记录，请运行下一轮':!run?'请按 F5 运行当前流程':!sample.trim()?'请输入样本编号':!study.standard.trim()?'请输入标准件名称':raw===null?'当前测量缺失，可记录失测':''
   const update=(v:Partial<Study>)=>set(state=>({studies:{...state.studies,[flow.id]:{...study,...v}}}))
@@ -95,7 +100,7 @@ export function StudyDesk(){
       const row=observation(base,flow,run,sample)
       update({...base,observations:[...observations,row]})
       if(/^S-\d+$/.test(sample))write(sampleName(observations.length+2))
-      select(row.id);paginate(0)
+      select(row.id);paginate(0);showSource(false)
       notify(row.value===null?'已记录本轮失测':'本轮测量已记录','ok')
     }catch(e){showError(e)}
   }
@@ -114,17 +119,20 @@ export function StudyDesk(){
       notify('已生成 '+format+' 演示报告','ok')
     }catch(e){showError(e)}
   }
-  if(!choices.length)return <div className="workspace white"><Empty icon={Ruler} title="此流程没有可验证的长度字段" detail="切换到包含 px 或 mm 长度输出的流程，或在流程中添加圆查找、几何测量与长度换算节点。"/></div>
+  if(!choices.length)return <SelectStudySource flow={flow}/>
   return <div className="workspace study">
     <main className="main-col white">
       <div className="pane-head">
-        <TrendingUp size={17}/><h2>测量验证</h2><i className="divider"/><span className="muted small ellipsis">{flow.name}</span><span className="push"/>
+        <TrendingUp size={17}/><h2>测量验证</h2><i className="divider"/><span className="muted small ellipsis" data-tip={flow.name}>{flow.name}</span><span className="push"/>
+        {locked&&!mismatch&&<Segments small label="验证视图" value={source?'测量来源':'偏差统计'} options={['测量来源','偏差统计']} onChange={v=>showSource(v==='测量来源')}/>}
+        {locked&&<i className="divider"/>}
         <Btn tip="清空此流程的会话记录并重新选择标准件" icon={BookPlus} disabled={!locked} onClick={()=>confirm(true)}>新建验证</Btn>
         <Menu icon={Download} tip="导出验证报告" align="right" label="导出报告" disabled={!locked}>
           <Btn tip="导出统计及逐轮数据 CSV" icon={FileSpreadsheet} onClick={()=>exportReport('CSV')}>CSV 统计表</Btn>
           <Btn tip="导出含流程快照的 JSON 报告" icon={FileJson} onClick={()=>exportReport('JSON')}>JSON 完整报告</Btn>
         </Menu>
       </div>
+      {!locked||source&&!mismatch?<StudySource study={study} flow={flow} run={run}/>:<>
       <div className="study-chart grow-col scroll">
         <StatSummary study={study}/>
         <div className="plot-header flex wrap"><strong>相对参考值偏差</strong><small className="muted">({study.unit})</small><span className="push"/><span className="legend-dash"/>参考线 <span className="mono">{study.reference} {study.unit}</span><span className="divider"/>最近 {Math.min(observations.length,30)} 轮</div>
@@ -136,15 +144,15 @@ export function StudyDesk(){
       <Pane name="逐轮记录" side="bottom" id="study-records" initial={Math.max(240,Math.round(innerHeight*.38))} min={155} max={600}
         header={<><h2>逐轮记录</h2><span className="count">{observations.length}</span><small className="muted">有效 {valid}　失测 {observations.length-valid}</small></>}
         actions={observations.length>pageSize&&<div className="inline"><Btn tip="较新记录" icon={ChevronLeft} disabled={!page} onClick={()=>paginate(page-1)}/>{page+1} / {Math.ceil(observations.length/pageSize)}<Btn tip="较早记录" icon={ChevronRight} disabled={(page+1)*pageSize>=observations.length} onClick={()=>paginate(page+1)}/></div>}>
-        {locked?<div className="table-wrap"><table className="study-table"><thead><tr>
-          <th>轮次</th><th>时间 (UTC)</th><th>样本 / 位置</th><th className="number">测量值 ({study.unit})</th><th className="number">偏差</th><th>状态</th><th>图像来源 / 说明</th>
+        <div className="table-wrap"><table className="study-table"><thead><tr>
+          <th>轮次</th><th>采样时间</th><th>样本 / 位置</th><th className="number">测量值 ({study.unit})</th><th className="number">偏差</th><th>状态</th><th>图像来源 / 说明</th>
         </tr></thead><tbody>{observations.slice().reverse().slice(page*pageSize,(page+1)*pageSize).map(o=>
           <tr tabIndex={0} data-row="observation" id={'sample-'+o.id} key={o.id} className={o===selected?'selected':''} onKeyDown={rowKey(()=>pick(o))} onClick={()=>pick(o)}>
-            <td className="mono">#{o.seq}</td><td className="mono" data-tip={o.time}>{o.time.slice(11,23)}</td><td><span className="ellipsis" data-tip={o.name}>{o.name}</span></td><td className="mono number">{formatNumber(o.value,5)}</td>
+            <td className="mono">#{o.seq}</td><td className="mono" data-tip={o.time}>{displayTime(o.time)}.{o.time.slice(20,23)}</td><td><span className="ellipsis" data-tip={o.name}>{o.name}</span></td><td className="mono number">{formatNumber(o.value,5)}</td>
             <td className="mono number">{o.value===null?'—':signed(o.value-study.reference,5)}</td><td><Badge value={o.value===null?'失测':'有效'} compact/></td><td><span className="ellipsis" data-tip={o.reason||o.frame?.name}>{o.reason||o.frame?.name||'—'}</span></td>
           </tr>)}
-        </tbody></table></div>:<Empty title="本次验证还没有记录" detail="单次运行后输入样本编号，点击「记录当前测量」。"/>}
-      </Pane>
+        </tbody></table></div>
+      </Pane></>}
     </main>
     <Pane name="标准件与采样" id="study-inspector" side="right" min={297} initial={344} max={485} collapseAt={780}>
       <Section title="验证条件" aside={locked?<LockKeyhole size={15}/>:undefined}>
@@ -156,7 +164,7 @@ export function StudyDesk(){
         {locked?<div className="annotation">首次记录已锁定条件 · {short(study.signature)}</div>:example&&<div className="annotation">已预填示例参考值，可在首次记录前调整。</div>}
       </Section>
       {mismatch&&<div className="callout caution"><AlertTriangle size={16}/>流程或标定配置已改变。请先导出旧记录，再新建验证。</div>}
-      <Section title="当前测量" aside={run&&<small className="mono muted">#{run.seq}</small>}>
+      <Section title={s.active&&run?'上轮测量':'当前测量'} aside={run&&<small className="mono muted">#{run.seq}</small>}>
         <div className="measurement"><strong>{formatNumber(raw,5)}</strong><span>{study.unit}</span><span className="push"/><span className="mono">{raw===null?'—':signed(raw-study.reference)}</span></div>
         <Field stack label="采样位置 / 样本编号"><input aria-label="采样位置或样本编号" value={sample} onChange={e=>write(e.target.value)}/></Field>
         <Btn className="primary" icon={ClipboardPlus} tip={reason||'将本轮测量加入验证记录'} disabled={s.phase!=='idle'||mismatch||!run||repeated||!sample.trim()||!study.standard.trim()} onClick={capture}>记录当前测量</Btn>
@@ -165,7 +173,7 @@ export function StudyDesk(){
       {selected&&<Section title="所选样本">
         <dl className="definition-list">
           <dt>编号</dt><dd>{selected.name}</dd><dt>运行 ID</dt><dd className="mono" data-tip={selected.id}>{short(selected.id)}</dd>
-          <dt>采样时刻</dt><dd className="mono">{selected.time.slice(0,19).replace('T',' ')} UTC</dd>
+          <dt>采样时刻</dt><dd className="mono" data-tip={selected.time}>{new Date(selected.time).toLocaleString('zh-CN',{hour12:false})}</dd>
           {selected.frame?<><dt>图像来源</dt><dd>{selected.frame.name}</dd><dt>坐标空间</dt><dd>{selected.frame.corrected?'基准空间':'原图空间'} · {selected.frame.width} × {selected.frame.height}</dd></>:null}
           {selected.reason&&<><dt>失测原因</dt><dd className="bad-text">{selected.reason}</dd></>}
         </dl>

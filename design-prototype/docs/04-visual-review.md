@@ -39,3 +39,15 @@
 - [任务编辑](../../docs/screenshots/design-review/round-2-tasks.png)把已被占用的分支收起，保留归属原因。绑定区域可从图像属性反向重绘。模板只使用当前上游单帧，文件夹需明确选取或先运行。清除模板使已有基准失效，歧义时清空位姿并跳过下游。
 - [正常运行](../../docs/screenshots/design-review/round-2-monitor.png)合并冗余面板标题，展示逐任务实测与期望。对照[缺件](../../docs/screenshots/design-review/round-2-ng.png)，流程成功、产品 NG 和失败位置同时可见。[取像异常初版](../../docs/screenshots/design-review/round-2-error-before.png)保留大块空白，悬浮消息遮住日志。[改进后](../../docs/screenshots/design-review/round-2-error-after.png)清空旧图，指明中断节点和跳过链，错误消息进入下方状态栏。
 - 离线单文件 Chromium 共 17 组交互通过，覆盖图表编辑、共享 ROI、示教、任务、采集、显示、模型、快捷键、取消与归档失败。输入中按 F5 或 Ctrl+S 会先提交当前值。F7 在放大对话框内仍可停止。特意令上次取像和本次归档分别失败，发现两个报错区域均存在，测试已按当前归档区精确定位。
+
+## 第三轮 · 测量来源与历史复核
+
+| 第三轮 | 协调 | 层次 | 排版 | 组件 | 空间 | 交互 | 完成度 |
+|---|---:|---:|---:|---:|---:|---:|---:|
+| 修改前 | 3 | 3 | 4 | 4 | 2 | 3 | 3 |
+| 验证、归档、模型复看 | 4 | 5 | 4 | 4 | 5 | 4 | 4 |
+
+- [首次采样前](../../docs/screenshots/design-review/round-3-before-study.png)统计栏、曲线和记录表同时为空。改成[测量来源](../../docs/screenshots/design-review/round-3-measurement.png)，先核对帧、测量标记和换算关系，允许直接定位相关节点。首次记录后切入统计。实机按顺序采样 12 次，第 6 次模拟取像失败。[图上断开连线](../../docs/screenshots/design-review/round-3-samples.png)，表格保留失测，统计 11 个有效值。切换流程保留未提交的样本编号和已有记录。统一按本机时间展示，导出保留 UTC。
+- [旧模型列表](../../docs/screenshots/design-review/round-3-before-bindings.png)只有四行，详情再次重复名称。增加[绑定检查](../../docs/screenshots/design-review/round-3-bindings.png)，以图像、区域、逐字段值和运行来源辅助确认。只展示配置一致的结果，未运行时显示输出类型与源图预览。
+- [原归档](../../docs/screenshots/design-review/round-3-before-archive.png)内示例记录时刻在刷新后重生成，排序不连续。示例记录现在按项目独立保存，[复看时序](../../docs/screenshots/design-review/round-3-times.png)。载入演示项目会建立新副本。补上轮次和独立执行状态，可按当前目录或本页检索。[实测与期望分列](../../docs/screenshots/design-review/round-3-archive.png)并带单位。[只读连接图](../../docs/screenshots/design-review/round-3-snapshot.png)可选中节点，显示端口、当时配置以及优先生效的共享区域，避免误读节点自身的空 ROI。
+- 新增 6 组离线 Chromium 测试，逐轮执行并独立复算导出统计量、比较同字节与异字节图像摘要、检查项目归档开关和历史时序、坏条目隔离、目录检索、只读快照切换与未运行模型。6 组通过。

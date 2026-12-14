@@ -22,7 +22,7 @@ import {
 import { duplicate, signature } from './graph'
 import { demoProject } from './fixtures'
 import { demoArchive, runDemo } from './engine'
-import { loadSaved, readArchive, readAssets, releaseAssets, saveProject } from './storage'
+import { loadSaved, readArchive, readAssets, releaseAssets, saveProject,sampleLedger } from './storage'
 import { errorMessage } from './documents'
 
 export type DialogName =
@@ -72,6 +72,7 @@ interface Studio {
   timings: Record<string, number[]>
   archive: RecordEntry[]
   archiveError: string
+  sampleNames:Record<string,string>
   studies: Record<string, Study>
   assets: Record<string, Asset[]>
   cursors: Record<string, number>
@@ -97,7 +98,15 @@ interface Studio {
 }
 
 const example = demoProject()
-const demoHistory = demoArchive(example)
+export const isSampleProject=(id:string)=>id===example.id||id.startsWith(example.id+'-')
+async function loadLedger(project:Project){
+  const saved=await readArchive(project)
+  if(!isSampleProject(project.id))return saved
+  const before=saved.at(-1)?.run.at
+  const examples=await sampleLedger(project.id,(end)=>demoArchive({...example,id:project.id},end),before?Date.parse(before):Date.now())
+  return [...saved,...examples].sort((a,b)=>b.run.at.localeCompare(a.run.at))
+}
+const lastSeq=(records:RecordEntry[],min:number)=>records.reduce((v,e)=>Math.max(v,e.run.seq),min)
 export const idleCamera = (): Camera => ({
   adapter: 'DirectShow',
   device: '0',
@@ -139,9 +148,10 @@ export const useStudio = create<Studio>(() => ({
   seq: 128,
   runs: { [example.defaultId]: runDemo(example.flows[0], { seq: 128, scenario: 'normal', archive: true }) },
   timings: {},
-  archive: demoHistory,
+  archive: [],
   archiveError: '',
   studies: {},
+  sampleNames:{},
   imageViews:{},
   assets: {},
   cursors: {},  staged:{},
@@ -357,9 +367,9 @@ export async function enterProject(
   if (read().phase !== 'idle') throw Error('请先停止运行')
   const f = selectedFlow(p)
   const assets = await readAssets(p)
-  const records = await readArchive(p)
+  const records = await loadLedger(p)
   const seed = !!options.seed
-  const seq = records[0]?.run.seq ?? (seed ? 128 : 0)
+  const seq = lastSeq(records,isSampleProject(p.id)?128:0)
   releaseAssets(read().assets)
   set({
     project: p,
@@ -368,7 +378,7 @@ export async function enterProject(
     page: 'graph',
     ...view(f),
     assets,
-    archive: [...records, ...(p.id === example.id ? demoHistory : [])],
+    archive: records,
     archiveError: '',
     histories: {},
     dialog: undefined,
@@ -378,6 +388,7 @@ export async function enterProject(
     cursors: {},    staged:{},
     timings: {},
     studies: {},
+    sampleNames:{},
     imageViews:{},
     camera: idleCamera(),
     seq,
@@ -393,7 +404,11 @@ export async function restore() {
   try {
     const saved = await loadSaved()
     if (saved) await enterProject(saved, { saved: true })
-    else set({ archive: [...(await readArchive(example)), ...demoHistory] })
+    else {
+      const archive=await loadLedger(example)
+      const seq=lastSeq(archive,127)+1
+      set({archive,seq,runs:{[example.defaultId]:runDemo(example.flows[0],{seq,scenario:'normal',archive:true})}})
+    }
   } catch (e) {
     notify('本地恢复失败 · ' + errorMessage(e), 'error')
   } finally {
@@ -401,7 +416,7 @@ export async function restore() {
   }
 }
 export function resetDemo() {
-  return enterProject(example, { seed: true })
+  return enterProject({...example,id:example.id+'-'+uid()}, { seed: true })
 }
 export function openTemplate(n: Step) {
   chooseNode(n.id)
@@ -411,7 +426,7 @@ export function openTemplate(n: Step) {
 
 export async function reloadHistory() {
   const {project}=read()
-  const entries=await readArchive(project)
+  const entries=await loadLedger(project)
   if(read().project.id!==project.id)return
   const index=new Map(entries.map(e=>[e.run.id,e]))
   for(const e of read().archive)if(!index.has(e.run.id))index.set(e.run.id,e)
