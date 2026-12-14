@@ -1,6 +1,7 @@
 <Window FontSize="13" UseLayoutRounding="True" TextOptions.TextFormattingMode="Display" x:Class="HalconVision.App.InspectionTaskEditorWindow"
  xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
  xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+ xmlns:ha="http://schemas.mvtec.com/halcondotnet"
  xmlns:local="clr-namespace:HalconVision.App"
  Title="检测任务" Width="1100" Height="760" MinWidth="920" MinHeight="640"
  WindowStartupLocation="CenterOwner" Background="{StaticResource WorkbenchCanvasBrush}" Foreground="{StaticResource WorkbenchTextBrush}">
@@ -18,22 +19,30 @@
    </Grid></ControlTemplate></Setter.Value></Setter>
   </Style>
  </Window.Resources>
- <Grid Margin="18"><Grid.RowDefinitions><RowDefinition Height="Auto"/><RowDefinition Height="*"/><RowDefinition Height="Auto"/></Grid.RowDefinitions>
-  <Grid Margin="0,0,0,14"><Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
+ <Grid Margin="20"><Grid.RowDefinitions><RowDefinition Height="Auto"/><RowDefinition Height="*"/><RowDefinition Height="Auto"/></Grid.RowDefinitions>
+  <Border Style="{StaticResource DialogBand}"><Grid><Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
    <StackPanel><StackPanel Orientation="Horizontal">
      <TextBlock Text="&#xE9D5;" FontFamily="Segoe MDL2 Assets" Foreground="{StaticResource WorkbenchAccentBrush}" FontSize="22" VerticalAlignment="Center" Margin="0,0,10,0"/>
      <TextBlock Text="检测任务" Style="{StaticResource WindowHeading}"/>
     </StackPanel><TextBlock Text="区域定义位置，任务关联算法分支与判定规则。每个算法节点只属于一个任务。" Foreground="{StaticResource WorkbenchMutedBrush}" TextWrapping="Wrap" Margin="0,6,12,0"/></StackPanel>
-   <Button Grid.Column="1" Content="应用任务配置" Background="{StaticResource WorkbenchAccentBrush}" Foreground="White" Click="Apply_Click" VerticalAlignment="Top"/>
-  </Grid>
+   <Button Grid.Column="1" Content="应用任务配置" ContentTemplate="{StaticResource NavigationLabel}" Background="{StaticResource WorkbenchAccentBrush}" Foreground="White" Click="Apply_Click" VerticalAlignment="Center"/>
+  </Grid></Border>
   <TabControl Grid.Row="1">
-   <TabItem Header="检测区域" local:IconUi.KeepText="True"><Grid Margin="10" local:IconUi.KeepText="False"><Grid.ColumnDefinitions><ColumnDefinition Width="220"/><ColumnDefinition Width="*"/></Grid.ColumnDefinitions>
+   <TabItem Header="检测区域" local:IconUi.KeepText="True"><Grid Margin="10" local:IconUi.KeepText="False"><Grid.ColumnDefinitions><ColumnDefinition Width="190"/><ColumnDefinition Width="1.1*"/><ColumnDefinition Width="*" MinWidth="290"/></Grid.ColumnDefinitions>
     <DockPanel Margin="0,0,16,0" Background="{StaticResource WorkbenchRaisedBrush}"><WrapPanel DockPanel.Dock="Top" Margin="6,6,6,8"><Button Content="添加检测区域" Click="AddRegion_Click"/><Button Content="移除检测区域" Click="RemoveRegion_Click"/></WrapPanel><ListBox x:Name="RegionList" ItemsSource="{Binding Regions}" DisplayMemberPath="Name"/></DockPanel>
-    <ScrollViewer Grid.Column="1" VerticalScrollBarVisibility="Auto"><StackPanel DataContext="{Binding SelectedItem,ElementName=RegionList}">
+    <DockPanel Grid.Column="1" Margin="0,0,16,0">
+     <TextBlock DockPanel.Dock="Top" Text="区域预览" Style="{StaticResource PaneTitle}" Margin="0,0,0,10"/>
+     <TextBlock DockPanel.Dock="Bottom" x:Name="FrameNote" Foreground="{StaticResource WorkbenchMutedBrush}" TextWrapping="Wrap" Margin="0,9"/>
+     <Grid Background="#171C22" ClipToBounds="True">
+      <ha:HSmartWindowControlWPF x:Name="RegionPreview" IsHitTestVisible="False"/>
+      <TextBlock x:Name="NoFrame" Foreground="#DEE6F1" TextWrapping="Wrap" Margin="22" HorizontalAlignment="Center" VerticalAlignment="Center"/>
+     </Grid>
+    </DockPanel>
+    <ScrollViewer Grid.Column="2" VerticalScrollBarVisibility="Auto"><StackPanel DataContext="{Binding SelectedItem,ElementName=RegionList}">
      <TextBlock Text="区域名称"/><TextBox AutomationProperties.Name="区域名称" Text="{Binding Name,UpdateSourceTrigger=PropertyChanged}" Margin="0,5,0,16"/>
-     <TextBlock Text="图像与坐标来源"/><ComboBox AutomationProperties.Name="区域图像来源" ItemsSource="{Binding Sources,RelativeSource={RelativeSource AncestorType=Window}}" SelectedValue="{Binding SourceKey}" SelectedValuePath="Key" DisplayMemberPath="Name" Margin="0,5,0,16"/>
+     <TextBlock Text="图像与坐标来源"/><ComboBox x:Name="RegionSource" AutomationProperties.Name="区域图像来源" ItemsSource="{Binding Sources,RelativeSource={RelativeSource AncestorType=Window}}" SelectedValue="{Binding SourceKey}" SelectedValuePath="Key" DisplayMemberPath="Name" Margin="0,5,0,16"/>
      <TextBlock Text="矩形坐标（行、列；保留图像原尺寸，不缩放 ROI）" Foreground="{StaticResource WorkbenchMutedBrush}" TextWrapping="Wrap"/>
-     <UniformGrid Columns="2" Margin="0,8,0,14"><StackPanel Margin="0,0,8,8"><TextBlock Text="起始行"/><TextBox Text="{Binding RowBegin}"/></StackPanel><StackPanel Margin="0,0,0,8"><TextBlock Text="起始列"/><TextBox Text="{Binding ColumnBegin}"/></StackPanel><StackPanel Margin="0,0,8,0"><TextBlock Text="结束行"/><TextBox Text="{Binding RowEnd}"/></StackPanel><StackPanel><TextBlock Text="结束列"/><TextBox Text="{Binding ColumnEnd}"/></StackPanel></UniformGrid>
+     <UniformGrid Columns="2" Margin="0,8,0,14"><StackPanel Margin="0,0,8,8"><TextBlock Text="起始行"/><TextBox x:Name="PreviewRowBegin" Text="{Binding RowBegin}"/></StackPanel><StackPanel Margin="0,0,0,8"><TextBlock Text="起始列"/><TextBox x:Name="PreviewColumnBegin" Text="{Binding ColumnBegin}"/></StackPanel><StackPanel Margin="0,0,8,0"><TextBlock Text="结束行"/><TextBox x:Name="PreviewRowEnd" Text="{Binding RowEnd}"/></StackPanel><StackPanel><TextBlock Text="结束列"/><TextBox x:Name="PreviewColumnEnd" Text="{Binding ColumnEnd}"/></StackPanel></UniformGrid>
      <Button Content="绘制任务区域" Click="DrawRegion_Click" HorizontalAlignment="Left"/>
      <TextBlock Text="绘制会把当前草稿应用到工作区并返回图像窗口；无有效当前帧时先执行图像来源。区域变化从下一轮检测生效。" Foreground="{StaticResource WorkbenchMutedBrush}" TextWrapping="Wrap" Margin="0,12,0,0"/>
     </StackPanel></ScrollViewer>

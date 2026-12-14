@@ -1,4 +1,4 @@
-﻿using System.Windows;
+using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Controls.Primitives;
 using System.Windows.Media;
@@ -128,6 +128,49 @@ internal static class Program
           var x = node.X * fittingFlow.Zoom - scroller.HorizontalOffset; var y = node.Y * fittingFlow.Zoom - scroller.VerticalOffset;
           if (x < -.5 || y < -.5 || x + visual.ActualWidth * fittingFlow.Zoom > scroller.ViewportWidth + .5 || y + visual.ActualHeight * fittingFlow.Zoom > scroller.ViewportHeight + .5)
               failures.Add($"适应画布后节点仍在可见范围外：{size} zoom={fittingFlow.Zoom:F4} rect={x:F1},{y:F1},{visual.ActualWidth * fittingFlow.Zoom:F1},{visual.ActualHeight * fittingFlow.Zoom:F1} viewport={scroller.ViewportWidth:F1},{scroller.ViewportHeight:F1} offset={scroller.HorizontalOffset:F1},{scroller.VerticalOffset:F1}");
+      }
+  }
+  // Execution markers reflect the last matching run only, independently of product verdict.
+  var indicator = new NodeRunIndicator();
+  var flowId = Guid.NewGuid();
+  var nodeId = Guid.NewGuid();
+  var now = DateTime.UtcNow;
+  foreach (var state in new[] { NodeExecutionStatus.Success, NodeExecutionStatus.Failed, NodeExecutionStatus.Skipped })
+  {
+      var result = new NodeExecutionResult(nodeId, "示例节点", state, now, now, 0,
+          new Dictionary<string, System.Text.Json.JsonElement>(), null);
+      using var run = new WorkflowExecutionRun(Guid.NewGuid(), flowId, now, now, WorkflowRunStatus.Success, [result], [], []);
+      void CheckIndicator(Guid node, Guid flow, bool busy, NodeExecutionStatus expected)
+      {
+          checks++;
+          var actual = indicator.Convert([node, flow, run, busy], typeof(object), null!, CultureInfo.InvariantCulture);
+          if (!Equals(actual, expected)) failures.Add($"节点执行标记应为 {expected}，实际为 {actual}");
+      }
+      CheckIndicator(nodeId, flowId, false, state);
+      CheckIndicator(nodeId, Guid.NewGuid(), false, NodeExecutionStatus.Idle);
+      CheckIndicator(Guid.NewGuid(), flowId, false, NodeExecutionStatus.Idle);
+      CheckIndicator(nodeId, flowId, true, NodeExecutionStatus.Idle);
+  }
+  var focus = (ToggleButton)window.FindName("ImageFocus");
+  var graph = (FrameworkElement)window.FindName("GraphStage");
+  var image = (FrameworkElement)window.FindName("RuntimeImagePanel");
+  var inspector = (FrameworkElement)window.FindName("RightPanel");
+  foreach (var width in new[] { 1180d, 1366d, 1580d })
+  {
+      foreach (var focused in new[] { false, true, false })
+      {
+          focus.IsChecked = focused;
+          root.Measure(new Size(width, 680));
+          root.Arrange(new Rect(0, 0, width, 680));
+          root.UpdateLayout();
+          checks += 3;
+          if (Grid.GetColumn(image) != (focused ? 2 : 4) || image.ActualHeight < 150)
+              failures.Add("图像调试窗口位置或高度异常");
+          if ((graph.Visibility == Visibility.Visible) == focused)
+              failures.Add("图像调试与流程画布状态冲突");
+          if (!focused && image.TranslatePoint(new Point(0, image.ActualHeight),root).Y >
+              inspector.TranslatePoint(new Point(),root).Y + 1)
+              failures.Add("预览窗口遮挡属性");
       }
   }
   var viewer = new ImageViewerWindow("layout-check.png");

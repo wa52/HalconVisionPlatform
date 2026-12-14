@@ -12,34 +12,31 @@ namespace HalconVision.App;
 public partial class MainWindow
 {
     private bool _capturingTemplate;
-    private GridLength? _templateDrawingBottomHeight;
-    private double _templateDrawingFlowMinimum;
+    private bool? _focusBeforeTemplate;
 
     private void ShowTemplateDrawingArea()
     {
-        if (!_bottomVisible) ToggleBottom_Click(this, new RoutedEventArgs());
-        _templateDrawingBottomHeight = BottomRow.Height;
-        _templateDrawingFlowMinimum = WorkspaceGrid.RowDefinitions[0].MinHeight;
-        WorkspaceGrid.RowDefinitions[0].MinHeight = 120;
-        BottomRow.Height = new GridLength(Math.Max(150, WorkspaceGrid.ActualHeight * .68));
-        RuntimeResultsPanel.Visibility = RuntimeSplitter.Visibility = Visibility.Collapsed;
-        Grid.SetColumnSpan(RuntimeImagePanel, 3);
+        _focusBeforeTemplate ??= ImageFocus.IsChecked == true;
+        ImageFocus.IsChecked = true;
         ImageAreaTitle.Text = "模板绘制区";
+        RuntimeResultsPanel.Visibility = Visibility.Collapsed;
+        Grid.SetColumnSpan(RuntimeImagePanel, 3);
+        Grid.SetRowSpan(RuntimeImagePanel, 3);
         WorkspaceGrid.UpdateLayout();
         ImageFit_Click(this, new RoutedEventArgs());
     }
 
     private void RestoreTemplateDrawingArea()
     {
-        if (_templateDrawingBottomHeight is not { } height) return;
-        _templateDrawingBottomHeight = null;
-        BottomRow.Height = height;
-        WorkspaceGrid.RowDefinitions[0].MinHeight = _templateDrawingFlowMinimum;
-        RuntimeResultsPanel.Visibility = RuntimeSplitter.Visibility = Visibility.Visible;
+        if (_focusBeforeTemplate is not { } previous) return;
+        _focusBeforeTemplate = null;
         Grid.SetColumnSpan(RuntimeImagePanel, 1);
-        ImageAreaTitle.Text = "节点图像";
+        RuntimeResultsPanel.Visibility = Visibility.Visible;
+        ImageFocus.IsChecked = previous;
+        ArrangeStudio();
         WorkspaceGrid.UpdateLayout();
         ImageFit_Click(this, new RoutedEventArgs());
+        ImageAreaTitle.Text = previous ? "图像工作区" : "节点图像";
     }
     private static IReadOnlyList<DetectionRoi> ReadConfiguredDisplayRois(NodeParameterViewModel parameter)
     {

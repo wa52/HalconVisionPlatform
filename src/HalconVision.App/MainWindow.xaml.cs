@@ -35,14 +35,14 @@ public partial class MainWindow : Window
         if (_detectionMode == enabled) return;
         FinishRoiDrawing();
         _detectionMode = enabled;
-        EditorMenu.Visibility = enabled ? Visibility.Collapsed : Visibility.Visible;
+        VerdictBadge.Visibility = EngineeringActions.Visibility = EditorMenu.Visibility = enabled ? Visibility.Collapsed : Visibility.Visible;
         MenuRow.Height = enabled ? new GridLength(0) : GridLength.Auto;
         DetectionModeToggle.Content = enabled ? "返回编辑" : "检测模式";
         if (enabled)
         {
             foreach (UIElement child in WorkspaceGrid.Children)
-                if (child != DetectionDashboard) { _editorVisibility[child] = child.Visibility; child.Visibility = Visibility.Collapsed; }
-            DetectionDashboard.Visibility = Visibility.Visible;
+                if (child != ProductionStage) { _editorVisibility[child] = child.Visibility; child.Visibility = Visibility.Collapsed; }
+            ProductionStage.Visibility = Visibility.Visible;
             DetectionDashboard.SetSource(_vm.SelectedFlow, () => _vm.LastRun);
             DetectionDashboard.EnsureInitialPanels();
         }
@@ -50,7 +50,8 @@ public partial class MainWindow : Window
         {
             foreach (var (child, visibility) in _editorVisibility) child.Visibility = visibility;
             _editorVisibility.Clear();
-            DetectionDashboard.Visibility = Visibility.Collapsed;
+            ProductionStage.Visibility = Visibility.Collapsed;
+            ArrangeStudio();
         }
     }
 
@@ -90,8 +91,8 @@ public partial class MainWindow : Window
     private bool _dragging;
     private readonly HalconImagePresenter _imagePresenter = new();
     private GridLength _leftColumnWidth = new(244);
-    private GridLength _rightColumnWidth = new(316);
-    private GridLength _bottomRowHeight = new(270);
+    private GridLength _rightColumnWidth = new(332);
+    private GridLength _bottomRowHeight = new(218);
     private bool _leftVisible = true;
     private bool _rightVisible = true;
     private bool _bottomVisible = true;
@@ -207,6 +208,7 @@ public partial class MainWindow : Window
     private void ToggleRight_Click(object sender, RoutedEventArgs e)
     {
         _rightVisible = !_rightVisible;
+        ArrangeStudio();
         RightPanel.Visibility = RightDockSplitter.Visibility = _rightVisible ? Visibility.Visible : Visibility.Collapsed;
         RightColumn.MinWidth = _rightVisible ? 260 : 0;
         if (_rightVisible) { RightColumn.Width = _rightColumnWidth; RightSplitterColumn.Width = new GridLength(5); }
@@ -710,7 +712,7 @@ public partial class MainWindow : Window
             PreviewEmptyText.Visibility = Visibility.Visible;
             if (node is not null && node.TypeId == HalconNodeProvider.ImageRead)
                 PreviewEmptyText.Text = "图像节点运行后将在此显示图像";
-            else PreviewEmptyText.Text = "此节点尚无可显示的图像结果";
+            else PreviewEmptyText.Text = "该节点没有图像输出，选择图像节点查看";
             PreviewWindow.HalconWindow.ClearWindow();
             return;
         }
@@ -958,7 +960,7 @@ public partial class MainWindow : Window
 
             if (templateDrawing) ShowTemplateDrawingArea();
             RoiDrawingHintText.Text = templateDrawing
-                ? "在下方图像上拖动框选模板，松开完成；Esc 取消"
+                ? "在图像上拖动框选模板，松开完成；Esc 取消"
                 : "拖动绘制矩形范围，松开完成；Esc 取消";
             PreviewEmptyText.Visibility = Visibility.Collapsed;
             _roiParameter = parameter;

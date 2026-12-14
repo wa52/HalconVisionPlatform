@@ -15,19 +15,25 @@
 
  </Window.Resources>
  <Grid Margin="20"><Grid.RowDefinitions><RowDefinition Height="Auto"/><RowDefinition Height="Auto"/><RowDefinition Height="Auto"/><RowDefinition Height="*"/><RowDefinition Height="Auto"/></Grid.RowDefinitions>
-  <StackPanel Margin="0,0,0,16"><StackPanel Orientation="Horizontal">
+  <Border Style="{StaticResource DialogBand}"><StackPanel><StackPanel Orientation="Horizontal">
      <TextBlock Text="&#xE9D9;" FontFamily="Segoe MDL2 Assets" Foreground="{StaticResource WorkbenchAccentBrush}" FontSize="22" VerticalAlignment="Center" Margin="0,0,10,0"/>
      <TextBlock Text="测量验证" Style="{StaticResource WindowHeading}"/>
-    </StackPanel><TextBlock Text="记录标准件的多次测量，比较参考值与实测值。" Foreground="{StaticResource WorkbenchMutedBrush}" Margin="0,5,0,0"/></StackPanel>
+    </StackPanel><TextBlock Text="记录标准件的多次测量，比较参考值与实测值。" Foreground="{StaticResource WorkbenchMutedBrush}" Margin="0,5,0,0"/></StackPanel></Border>
   <Grid Grid.Row="1" x:Name="SettingsPanel"><Grid.ColumnDefinitions><ColumnDefinition Width="2*"/><ColumnDefinition Width="12"/><ColumnDefinition Width="*"/><ColumnDefinition Width="12"/><ColumnDefinition Width="*"/></Grid.ColumnDefinitions>
    <StackPanel><TextBlock Text="测量字段" Margin="0,0,0,5"/><ComboBox x:Name="FieldSelector" DisplayMemberPath="Label" MinHeight="32" AutomationProperties.Name="测量字段" ToolTip="只列出当前流程声明为 px 或 mm 的长度输出"/></StackPanel>
    <StackPanel Grid.Column="2"><TextBlock Text="标准件名称" Margin="0,0,0,5"/><TextBox x:Name="ReferenceName" AutomationProperties.Name="标准件名称"/></StackPanel>
    <StackPanel Grid.Column="4"><TextBlock Text="参考值（与字段单位一致）" Margin="0,0,0,5"/><TextBox x:Name="ReferenceValue" AutomationProperties.Name="参考值"/></StackPanel>
   </Grid>
-  <Border Grid.Row="2" Background="{StaticResource WorkbenchSurfaceBrush}" BorderBrush="{StaticResource WorkbenchBorderBrush}" BorderThickness="0,1,0,1" Padding="12" Margin="0,16">
-   <StackPanel><TextBlock x:Name="Counts" Text="尚未记录 · 在主窗口运行流程后记录当前结果" FontWeight="SemiBold"/>
+  <Border Grid.Row="2" Background="{StaticResource WorkbenchSurfaceBrush}" BorderBrush="{StaticResource WorkbenchBorderBrush}" BorderThickness="0,1,0,1" Padding="12,7" Margin="0,9">
+   <Grid><Grid.ColumnDefinitions><ColumnDefinition Width="1.45*"/><ColumnDefinition Width="*"/></Grid.ColumnDefinitions>
+    <ScrollViewer VerticalScrollBarVisibility="Auto" MaxHeight="85"><StackPanel VerticalAlignment="Center"><TextBlock TextWrapping="Wrap" x:Name="Counts" Text="尚未记录 · 在主窗口运行流程后记录当前结果" FontWeight="SemiBold"/>
     <TextBlock x:Name="StatisticsText" Text="均值、偏差、标准差与极差将在记录后显示。" TextWrapping="Wrap" Margin="0,8,0,0" Foreground="{StaticResource WorkbenchAccentBrush}" FontSize="14"/>
-   </StackPanel>
+   </StackPanel></ScrollViewer>
+    <StackPanel Grid.Column="1" Margin="16,0,0,0">
+     <TextBlock Text="相对参考值偏差 · 最近 30 轮" FontWeight="SemiBold"/>
+     <Canvas x:Name="Trend" Height="46" Margin="0,5,0,0" ClipToBounds="True" Background="{StaticResource WorkbenchRaisedBrush}"/>
+    </StackPanel>
+   </Grid>
   </Border>
   <Grid Grid.Row="3"><Grid.RowDefinitions><RowDefinition Height="Auto"/><RowDefinition Height="*"/></Grid.RowDefinitions>
    <Grid Margin="0,0,0,10"><Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
@@ -45,7 +51,7 @@
     </DataGrid.Columns>
    </DataGrid><TextBlock x:Name="EmptyHint" Text="先选测量字段、填写参考值，再在主窗口运行。&#x0a;每次重新取像后，记录一轮结果。" TextAlignment="Center" TextWrapping="Wrap" Margin="20" Foreground="{StaticResource WorkbenchMutedBrush}" VerticalAlignment="Center" IsHitTestVisible="False"/></Grid>
   </Grid>
-  <StackPanel Grid.Row="4" Margin="0,12,0,0"><ScrollViewer MaxHeight="65" VerticalScrollBarVisibility="Auto"><TextBlock x:Name="Feedback" Text="首次记录后锁定字段和参考值；配置变化需新建验证。关闭前请导出，记录不写入项目。" TextWrapping="Wrap"/></ScrollViewer>
+  <StackPanel Grid.Row="4" Margin="0,6,0,0"><ScrollViewer MaxHeight="45" VerticalScrollBarVisibility="Auto"><TextBlock x:Name="Feedback" Text="首次记录后锁定字段和参考值；配置变化需新建验证。关闭前请导出，记录不写入项目。" TextWrapping="Wrap"/></ScrollViewer>
    <Expander Header="统计范围说明" Foreground="{StaticResource WorkbenchTextBrush}" Margin="0,8,0,0"><Expander.HeaderTemplate><DataTemplate><StackPanel Orientation="Horizontal"><TextBlock Text="&#xE946;" FontFamily="Segoe MDL2 Assets" Margin="0,0,6,0" VerticalAlignment="Center"/><TextBlock Text="{Binding}"/></StackPanel></DataTemplate></Expander.HeaderTemplate><ScrollViewer MaxHeight="90" VerticalScrollBarVisibility="Auto"><TextBlock Text="{x:Static local:MeasurementStudyWindow.ScopeNotice}" Foreground="{StaticResource WorkbenchMutedBrush}" TextWrapping="Wrap" Margin="0,6,0,0"/></ScrollViewer></Expander>
   </StackPanel>
  </Grid>

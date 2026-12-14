@@ -73,6 +73,7 @@ public partial class InspectionTaskEditorWindow : Window
         }
         InitializeComponent(); Resources.MergedDictionaries.Add(owner.Resources); DataContext=this;
         MemberList.ItemsSource=Nodes;
+        AttachRegionReview(run);
         RulesGrid.Columns.Add(new DataGridComboBoxColumn{Header="节点",ItemsSource=Nodes,DisplayMemberPath="Name",SelectedValuePath="Id",SelectedValueBinding=new Binding("NodeId"),Width=150});
         var outputSelector=new FrameworkElementFactory(typeof(ComboBox));outputSelector.SetBinding(ItemsControl.ItemsSourceProperty,new Binding("OutputChoices"));
         outputSelector.SetBinding(System.Windows.Controls.Primitives.Selector.SelectedValueProperty,new Binding("PortId"){Mode=BindingMode.TwoWay,UpdateSourceTrigger=UpdateSourceTrigger.PropertyChanged});

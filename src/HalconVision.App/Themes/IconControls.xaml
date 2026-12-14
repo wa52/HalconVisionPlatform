@@ -26,13 +26,13 @@
   <Setter Property="AutomationProperties.Name" Value="{Binding Content, RelativeSource={RelativeSource Self}}"/>
   <Setter Property="Cursor" Value="Hand"/>
   <Setter Property="Template"><Setter.Value><ControlTemplate TargetType="ToggleButton">
-   <Border x:Name="Surface" Background="{TemplateBinding Background}" BorderBrush="#C2CFDA" BorderThickness="1" CornerRadius="3" Padding="{TemplateBinding Padding}">
+   <Border x:Name="Surface" Background="{TemplateBinding Background}" BorderBrush="#C2CFDA" BorderThickness="1" CornerRadius="4" Padding="{TemplateBinding Padding}">
     <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center"/>
    </Border>
    <ControlTemplate.Triggers>
-    <Trigger Property="IsMouseOver" Value="True"><Setter TargetName="Surface" Property="BorderBrush" Value="#007D88"/></Trigger>
-    <Trigger Property="IsKeyboardFocused" Value="True"><Setter TargetName="Surface" Property="BorderBrush" Value="#007D88"/></Trigger>
-    <Trigger Property="IsChecked" Value="True"><Setter TargetName="Surface" Property="Background" Value="#D9EFEE"/><Setter TargetName="Surface" Property="BorderBrush" Value="#007D88"/></Trigger>
+    <Trigger Property="IsMouseOver" Value="True"><Setter TargetName="Surface" Property="BorderBrush" Value="#3159CC"/></Trigger>
+    <Trigger Property="IsKeyboardFocused" Value="True"><Setter TargetName="Surface" Property="BorderBrush" Value="#3159CC"/></Trigger>
+    <Trigger Property="IsChecked" Value="True"><Setter TargetName="Surface" Property="Background" Value="#E3EBFF"/><Setter TargetName="Surface" Property="BorderBrush" Value="#3159CC"/></Trigger>
     <Trigger Property="IsEnabled" Value="False"><Setter TargetName="Surface" Property="Opacity" Value="0.45"/></Trigger>
    </ControlTemplate.Triggers>
   </ControlTemplate></Setter.Value></Setter>
@@ -60,7 +60,7 @@
         <TextBlock Text="{Binding}" VerticalAlignment="Center" Margin="6,0,0,0" FontSize="13"/>
       </StackPanel>
     </DataTemplate>
-  <Style x:Key="ActionButton" TargetType="Button" BasedOn="{StaticResource IconButtonStyle}"><Setter Property="FocusVisualStyle" Value="{DynamicResource WorkbenchFocusVisual}"/><Setter Property="Foreground" Value="{DynamicResource WorkbenchTextBrush}"/><Setter Property="Background" Value="{DynamicResource WorkbenchInputBrush}"/><Setter Property="BorderBrush" Value="{DynamicResource WorkbenchBorderBrush}"/><Setter Property="BorderThickness" Value="1"/><Setter Property="Padding" Value="9,5"/><Setter Property="Margin" Value="2"/><Setter Property="FontSize" Value="13"/><Setter Property="Cursor" Value="Hand"/><Setter Property="Template"><Setter.Value><ControlTemplate TargetType="Button"><Border x:Name="Bd" Background="{TemplateBinding Background}" BorderBrush="{TemplateBinding BorderBrush}" BorderThickness="{TemplateBinding BorderThickness}" CornerRadius="3" Padding="{TemplateBinding Padding}"><ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center"/></Border><ControlTemplate.Triggers><Trigger Property="IsMouseOver" Value="True"><Setter TargetName="Bd" Property="Opacity" Value="0.82"/><Setter TargetName="Bd" Property="BorderBrush" Value="{DynamicResource WorkbenchFocusBrush}"/></Trigger><Trigger Property="IsPressed" Value="True"><Setter TargetName="Bd" Property="Opacity" Value="0.62"/></Trigger><Trigger Property="IsEnabled" Value="False"><Setter TargetName="Bd" Property="Opacity" Value="0.45"/></Trigger></ControlTemplate.Triggers></ControlTemplate></Setter.Value></Setter></Style>
+  <Style x:Key="ActionButton" TargetType="Button" BasedOn="{StaticResource IconButtonStyle}"><Setter Property="FocusVisualStyle" Value="{DynamicResource WorkbenchFocusVisual}"/><Setter Property="Foreground" Value="{DynamicResource WorkbenchTextBrush}"/><Setter Property="Background" Value="{DynamicResource WorkbenchInputBrush}"/><Setter Property="BorderBrush" Value="{DynamicResource WorkbenchBorderBrush}"/><Setter Property="BorderThickness" Value="1"/><Setter Property="Padding" Value="9,5"/><Setter Property="Margin" Value="2"/><Setter Property="FontSize" Value="13"/><Setter Property="Cursor" Value="Hand"/><Setter Property="Template"><Setter.Value><ControlTemplate TargetType="Button"><Border x:Name="Bd" Background="{TemplateBinding Background}" BorderBrush="{TemplateBinding BorderBrush}" BorderThickness="{TemplateBinding BorderThickness}" CornerRadius="4" Padding="{TemplateBinding Padding}"><ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center"/></Border><ControlTemplate.Triggers><Trigger Property="IsMouseOver" Value="True"><Setter TargetName="Bd" Property="Opacity" Value="0.82"/><Setter TargetName="Bd" Property="BorderBrush" Value="{DynamicResource WorkbenchFocusBrush}"/></Trigger><Trigger Property="IsPressed" Value="True"><Setter TargetName="Bd" Property="Opacity" Value="0.62"/></Trigger><Trigger Property="IsEnabled" Value="False"><Setter TargetName="Bd" Property="Opacity" Value="0.45"/></Trigger></ControlTemplate.Triggers></ControlTemplate></Setter.Value></Setter></Style>
   <Style x:Key="ToolAction" TargetType="Button" BasedOn="{StaticResource ActionButton}">
     <Setter Property="Background" Value="Transparent"/>
     <Setter Property="BorderBrush" Value="Transparent"/>

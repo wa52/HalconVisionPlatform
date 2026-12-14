@@ -1,0 +1,44 @@
+<UserControl x:Class="HalconVision.App.InspectionReview"
+ xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+ xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+ xmlns:local="clr-namespace:HalconVision.App" Background="White">
+ <Grid>
+  <Grid.RowDefinitions><RowDefinition Height="Auto"/><RowDefinition Height="*"/><RowDefinition Height="Auto"/></Grid.RowDefinitions>
+  <Border BorderBrush="{StaticResource WorkbenchBorderBrush}" BorderThickness="0,0,0,1" Padding="18,17">
+   <StackPanel>
+    <TextBlock Text="{Binding SelectedFlow.Name,TargetNullValue=检测工作区,FallbackValue=检测工作区}" TextTrimming="CharacterEllipsis" ToolTip="{Binding SelectedFlow.Name}" Style="{StaticResource PaneTitle}"/>
+    <TextBlock Text="本轮检测" Margin="0,18,0,2" Foreground="{StaticResource WorkbenchMutedBrush}"/>
+    <TextBlock Text="{Binding ProductVerdictText}" FontSize="20" FontWeight="SemiBold" TextWrapping="Wrap" Foreground="{Binding ProductVerdictBrush}"/>
+    <DockPanel Margin="0,12,0,0"><TextBlock Foreground="{StaticResource WorkbenchMutedBrush}" Text="执行耗时"/>
+     <TextBlock HorizontalAlignment="Right" FontFamily="Consolas" FontSize="15" Text="{Binding RunElapsedText}"/></DockPanel>
+   </StackPanel>
+  </Border>
+  <DockPanel Grid.Row="1">
+   <Border DockPanel.Dock="Top" Background="{StaticResource WorkbenchRaisedBrush}" Padding="18,10">
+    <DockPanel><TextBlock Text="检测任务" FontWeight="SemiBold"/><TextBlock HorizontalAlignment="Right" Text="判定" Foreground="{StaticResource WorkbenchMutedBrush}"/></DockPanel>
+   </Border>
+   <Grid>
+    <TextBlock x:Name="EmptyState" Margin="18,16" TextWrapping="Wrap" Foreground="{StaticResource WorkbenchMutedBrush}"/>
+    <ScrollViewer VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
+     <ItemsControl x:Name="Tasks">
+      <ItemsControl.ItemTemplate><DataTemplate>
+       <Border Padding="18,14" BorderThickness="0,0,0,1" BorderBrush="{StaticResource WorkbenchBorderBrush}">
+        <StackPanel>
+         <DockPanel>
+          <TextBlock DockPanel.Dock="Right" Text="{Binding Label}" Foreground="{Binding Ink}" Margin="12,0,0,0" FontWeight="Bold"/>
+          <TextBlock Text="{Binding Name}" FontWeight="SemiBold" TextWrapping="Wrap"/>
+         </DockPanel>
+         <TextBlock Text="{Binding Rule}" Foreground="{StaticResource WorkbenchMutedBrush}" Margin="0,5,0,0" TextWrapping="Wrap"/>
+         <ItemsControl ItemsSource="{Binding Reasons}"><ItemsControl.ItemTemplate><DataTemplate>
+          <TextBlock Text="{Binding}" TextWrapping="Wrap" Margin="0,6,0,0"/>
+         </DataTemplate></ItemsControl.ItemTemplate></ItemsControl>
+        </StackPanel>
+       </Border>
+      </DataTemplate></ItemsControl.ItemTemplate>
+     </ItemsControl>
+    </ScrollViewer>
+   </Grid>
+  </DockPanel>
+  <TextBlock Grid.Row="2" Text="{Binding ArchiveStatus}" TextWrapping="Wrap" Margin="18,12" Foreground="{StaticResource WorkbenchMutedBrush}"/>
+ </Grid>
+</UserControl>

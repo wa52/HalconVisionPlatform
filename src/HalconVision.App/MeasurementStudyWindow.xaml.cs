@@ -23,6 +23,7 @@ public partial class MeasurementStudyWindow : Window
     {
         InitializeComponent(); Owner = owner; _workspace = workspace;
         SamplesGrid.ItemsSource = _rows;
+        Trend.SizeChanged += (_, _) => PlotMeasurements();
         RefreshFields(); ExportButton.IsEnabled = false;
         Closing += ConfirmClose;
     }
@@ -60,6 +61,7 @@ public partial class MeasurementStudyWindow : Window
             StatisticsText.Text = $"均值 {N(s.Mean)}    偏差 {N(s.Bias)}    标准差 {N(s.SampleStandardDeviation)}\n最小 {N(s.Minimum)}    最大 {N(s.Maximum)}    极差 {N(s.Range)}    最大绝对误差 {N(s.MaximumAbsoluteError)}";
             Feedback.Text = sample.Value.HasValue ? "已记录。重新取像运行后再记录下一轮；至少两次有效测量才计算样本标准差。" : "本轮失测已计入总数，不进入有效值统计：" + sample.Reason;
             Feedback.Foreground = (System.Windows.Media.Brush)FindResource("WorkbenchTextBrush");
+            PlotMeasurements();
             SamplesGrid.ScrollIntoView(sample);
         }
         catch (Exception ex) { Feedback.Text = ex.Message; Feedback.Foreground = WorkbenchColors.Warning; }
@@ -88,7 +90,7 @@ public partial class MeasurementStudyWindow : Window
     private void New_Click(object sender, RoutedEventArgs e)
     {
         if (!MayDiscard()) return;
-        _study = null; _rows.Clear(); _exported = true; SettingsPanel.IsEnabled = true; ExportButton.IsEnabled = false;
+        _study = null; _rows.Clear(); PlotMeasurements(); _exported = true; SettingsPanel.IsEnabled = true; ExportButton.IsEnabled = false;
         Counts.Text = "尚未记录"; StatisticsText.Text = "均值、偏差、标准差与极差将在记录后显示。";
         EmptyHint.Visibility = Visibility.Visible; Feedback.Text = "选择字段和参考值，再运行流程并记录。";
         Feedback.Foreground = (System.Windows.Media.Brush)FindResource("WorkbenchTextBrush");
