@@ -1,0 +1,9 @@
+node_modules/
+dist/
+.work/
+.cache/
+playwright-report/
+test-results/
+*.local
+*.tsbuildinfo
+.venv/
