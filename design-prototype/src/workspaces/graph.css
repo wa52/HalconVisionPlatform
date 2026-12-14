@@ -56,3 +56,19 @@
 .step.chosen strong{color:var(--strong)}
 @media(min-height:970px){.library-row{min-height:35px}.node-category+.node-category{margin-top:8px}}
 @media(max-height:820px){.library-row{min-height:30px}.category-name{height:28px}.node-category+.node-category{margin-top:3px}}
+
+.source-thumb{width:32px;height:32px;object-fit:cover;display:block;background:var(--stage);border-radius:5px;pointer-events:none}
+.instrument.compact .node-line strong{font-size:16px}
+.instrument.compact .node-meta{font-size:13px}
+.instrument.compact .node-meta small{font-size:11px}
+.instrument.compact .port-bar{font-size:12.5px;color:#425669}
+.instrument.micro .node-line strong{font-size:19px}
+.instrument.micro .node-meta,.instrument.micro .port-bar{font-size:15px;color:var(--body)}
+.instrument.micro .node-meta small{display:none}
+.instrument.micro .terminal:before{transform:scale(1.18)}
+.canvas .react-flow__handle.terminal.compatible:before{background:var(--node);box-shadow:0 0 0 3px white,0 0 0 5px var(--accent);transform:scale(1.08)}
+.canvas .react-flow__handle.terminal.incompatible:before{border-color:#adbac6;box-shadow:none;background:#e1e7ed}
+.canvas .react-flow__handle.terminal.incompatible:hover:before{border-color:var(--bad);background:var(--bad-bg);box-shadow:0 0 0 3px #b72e4024}
+.canvas .react-flow__edge:hover .wire-arrow{stroke:var(--accent)}
+.canvas .react-flow__edge.selected .react-flow__edge-path{stroke:#bb6d0a!important}
+.canvas .react-flow__edge.animated .wire-arrow{animation:none;stroke-dasharray:none}

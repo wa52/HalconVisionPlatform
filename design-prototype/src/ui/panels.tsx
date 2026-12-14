@@ -6,21 +6,36 @@ type Side='left'|'right'|'bottom'
 type Config={size:number;hidden:boolean}
 const key=(id:string)=>'hv-layout-1/'+id
 const readers=new Set<()=>void>()
+const openers=new Map<string,()=>void>()
+export function revealPane(id:string){
+  openers.get(id)?.()
+}
 export function resetLayout(){
   try{Object.keys(localStorage).filter(k=>k.startsWith('hv-layout-1/')).forEach(k=>localStorage.removeItem(k))}catch{/* optional */}
   for(const reset of readers)reset()
 }
 function usePanel(id:string,initial:number,min:number,max:number,collapseAt:number){
-  const [size,setSize]=useState<Config>(()=>{
-    try{const v=JSON.parse(localStorage.getItem(key(id))||'null');if(v&&Number.isFinite(v.size))return {size:clamp(v.size,min,max),hidden:!!v.hidden}}catch{/* ephemeral mode */}
-    return {size:initial,hidden:innerWidth<collapseAt}
+  const [saved,setSaved]=useState<Config|undefined>(()=>{
+    try{
+      const value=JSON.parse(localStorage.getItem(key(id))||'null')
+      if(value&&Number.isFinite(value.size))return {size:clamp(value.size,min,max),hidden:!!value.hidden}
+    }catch{/* ephemeral mode */}
   })
-  useLayoutEffect(()=>{const reset=()=>setSize({size:initial,hidden:innerWidth<collapseAt});readers.add(reset);return ()=>{readers.delete(reset)}},[initial,collapseAt])
-  const update=(patch:Partial<Config>)=>setSize(s=>{
-    const config={...s,...patch}
+  const size=saved||{size:clamp(initial,min,max),hidden:innerWidth<collapseAt}
+  useLayoutEffect(()=>{
+    const reset=()=>setSaved(undefined)
+    readers.add(reset)
+    return ()=>{readers.delete(reset)}
+  },[])
+  const update=(patch:Partial<Config>)=>{
+    const config={...size,...patch}
     try{localStorage.setItem(key(id),JSON.stringify(config))}catch{/* storage unavailable */}
-    return config
-  })
+    setSaved(config)
+  }
+  useLayoutEffect(()=>{
+    openers.set(id,()=>{if(size.hidden)update({hidden:false})})
+    return ()=>{openers.delete(id)}
+  },[id,size.hidden,size.size])
   return {size,update}
 }
 export function Pane({name,side,id,initial,min,max,children,collapseAt=0,header,actions,className=''}:{
@@ -56,7 +71,7 @@ export function Pane({name,side,id,initial,min,max,children,collapseAt=0,header,
   const Open=side==='left'?PanelLeftOpen:bottom?PanelBottomOpen:PanelRightOpen
   const style=bottom?{height:size.hidden?35:amount}:{width:size.hidden?36:amount}
   return <section ref={ref} aria-label={name} className={['pane',side,size.hidden?'folded':'',className].join(' ')} style={style}>
-    {size.hidden?<Btn tip={'恢复'+name} icon={Open} onClick={()=>update({hidden:false})}><span>{name}</span></Btn>:<>
+    {size.hidden?<Btn aria-label={'恢复'+name} tip={'恢复'+name} icon={Open} onClick={()=>update({hidden:false})}><span>{name}</span></Btn>:<>
       <div className="pane-head">{header||<h2>{name}</h2>}<span className="push"/>{actions}<Btn icon={Close} tip={'折叠'+name} onClick={()=>update({hidden:true})}/></div>
       <div className="pane-inner">{children}</div>
       <div className="splitter" role="separator" tabIndex={0} aria-label={'调整'+name+'尺寸'} aria-valuenow={Math.round(amount)} aria-valuemin={min} aria-valuemax={Math.round(limit)} aria-orientation={bottom?'horizontal':'vertical'} data-tip="拖动调整大小，双击恢复默认尺寸" onPointerDown={startDrag} onDoubleClick={()=>resize(initial)} onKeyDown={e=>{

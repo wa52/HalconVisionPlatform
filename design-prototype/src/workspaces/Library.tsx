@@ -13,7 +13,7 @@ export function Library(){
   const [chosen,choose]=useState('')
   const list=kinds.filter(k=>{const d=definitions[k];return [d.displayName,d.category,d.description,d.typeId].join(' ').toLowerCase().includes(search.trim().toLowerCase())})
   const selected=chosen&&list.includes(chosen)?chosen:''
-  return <Pane name="节点库" side="left" id="library" min={187} max={334} initial={innerWidth>1600?244:215} collapseAt={1080}
+  return <Pane name="节点库" side="left" id="library" min={187} max={334} initial={innerWidth>1600?232:innerWidth<1350?199:211} collapseAt={1180}
     header={<><h2>节点库</h2><span className="count">{list.length}</span></>}>
     <div className="library-filter"><SearchBox placeholder="搜索节点或分类" value={search} onChange={setSearch}/></div>
     <div className="library-list scroll grow">

@@ -4,7 +4,7 @@ import {flowOf,useStudio,currentRun,chooseNode,goToNode,set,read,type DockTab} f
 import {definitions,pad,displayTime,type Run,type Result,type Flow,type TaskResult} from '../core/model'
 import {expectation} from '../core/decision'
 import {validate} from '../core/graph'
-import {Pane} from '../ui/panels'
+import {Pane,revealPane} from '../ui/panels'
 import {NodeIcon} from '../ui/nodes'
 import {Badge,Btn,Empty,Menu,SearchBox} from '../ui/kit'
 
@@ -25,7 +25,7 @@ function ResultsTable({run,f,filter}:{run:Run;f:Flow;filter:string}){
   </tr></thead><tbody>
     {rows.map(row=>{
       const select=()=>chooseNode(row.id,page==='graph')
-      const detail=()=>{select();set({inspector:'输出'})}
+      const detail=()=>{select();set({inspector:'输出'});revealPane(page==='graph'?'inspector':'debug-inspector')}
       const name=f.nodes.find(n=>n.id===row.id)?.name||row.name
       return <tr data-row={row.kind} className={selection.includes(row.id)?'selected':''} tabIndex={0} key={row.id} aria-selected={selection.includes(row.id)} onClick={select} onDoubleClick={detail} onKeyDown={rowKey(detail)}>
         <td className="mono">{pad(run.results.indexOf(row)+1)}</td>
@@ -79,14 +79,14 @@ export function Dock(){
   const problemCount=validate(f).length
   const header=<div className="dock-tabs">{list.filter(k=>k!=='problems'||s.dock==='problems'||!!problemCount).map(k=>{
     const [title,Icon]=tabs[k]
-    return <button type="button" key={k} onClick={()=>set({dock:k})} aria-pressed={s.dock===k} className={s.dock===k?'active':''} data-tip={title}>
+    return <button type="button" key={k} aria-label={title} onClick={()=>set({dock:k})} aria-pressed={s.dock===k} className={s.dock===k?'active':''} data-tip={title}>
       <Icon size={15}/><span>{title}</span>{k==='results'&&run?<small>{run.results.length}</small>:k==='problems'&&problemCount?<small className="bad-text">{problemCount}</small>:null}
     </button>
   })}</div>
   const actions=s.dock==='results'&&<Menu icon={Filter} tip="筛选运行结果" align="right" label={filter} className={filter!=='全部'?'filtered':''}>
     {['全部','成功','失败','跳过','异常'].map(v=><Btn key={v} tip={'筛选 '+v} active={v===filter} icon={v===filter?Check:Filter} onClick={()=>choose(v)}>{v}</Btn>)}
   </Menu>
-  return <Pane name="结果与诊断" id={s.page+'-dock'} side="bottom" initial={Math.max(188,Math.min(286,innerHeight*.275))} min={125} max={580} header={header} actions={actions} className="dock">
+  return <Pane name="结果与诊断" id={s.page+'-dock'} side="bottom" initial={Math.max(164,Math.min(296,Math.round(innerHeight*.276)))} min={125} max={580} header={header} actions={actions} className="dock">
     {s.dock==='problems'?<Problems f={f}/>:s.dock==='logs'?<div className="logs scroll">{[...s.log,...(run?.logs||[]).map(l=>displayTime(run!.at)+'  '+l)].map((l,i)=><div className="mono" key={i}>{l}</div>)}{!run&&!s.log.length&&<Empty title="暂无运行日志"/>}</div>:
     !run||s.active&&s.phase==='single'?<Empty title={s.active?'正在执行…':s.runs[f.id]?'配置已更改，待重新运行':'还没有本轮结果'} detail={s.active?'':f.nodes.length?'单次运行（F5）后可查看节点输出和耗时。':'添加并连接节点后运行流程。'}/>:
     s.dock==='results'?<ResultsTable run={run} f={f} filter={filter}/>:s.dock==='values'?<TaskTable run={run} f={f}/>:<Performance run={run}/>}

@@ -3,6 +3,8 @@ import { Trash2,ArrowUpRight,Check,FileImage,FolderOpen, Link2, Camera, Cpu, Blo
 import { useStudio,flowOf,selected,param,set,read,showError,change,notify,currentRun,navigate } from '../core/store'
 import { type Step,type Param, definitions, type ParamValue, getStep,ports,fieldLabel,fullValue,valueText,bound,upstream } from '../core/model'
 import { baseName } from '../core/fixtures'
+import {possibleInputs} from '../core/wiring'
+import {wire,type Wire} from '../core/model'
 import { parameterIssues } from '../core/graph'
 import { importImages } from '../core/storage'
 import { Btn,Field,Numeric,Section,CheckBox,Toggle,TextEntry,Empty,CopyValue,Segments,Menu } from '../ui/kit'
@@ -149,17 +151,54 @@ function Ports({n}:{n:Step}){
     {ports(n,dir).length===0&&<span className="annotation">无</span>}
     {ports(n,dir).map(p=>{
       const attached=f.edges.filter(e=>dir==='Input'?e.target===n.id&&e.to===p.id:e.source===n.id&&e.from===p.id)
+      const sources=dir==='Input'&&(p.multiple||!attached.length)?possibleInputs(f,n.id,p.id):[]
       return <div className="port-entry" key={p.id}><div><i className={portTone(p)}/><span>{fieldLabel(p)}</span>{p.required&&<small>必需</small>}<span className="push"/><code>{p.unit||p.dataType}</code></div><span>{p.id} {p.annotated?'· 带标注':p.requiresUnannotatedImage?'· 仅未标注':''}</span>
+        {dir==='Input'&&(p.multiple||!attached.length)&&<select aria-label={'选择上游 · '+fieldLabel(p)} value="" disabled={!sources.length} onChange={e=>{
+          const source=sources[Number(e.target.value)]
+          if(source)change(flow=>flow.edges.push(wire(source.source,n.id,source.from,p.id)))
+        }}>
+          <option disabled value="">{sources.length?'连接兼容的输出…':'无兼容的上游输出'}</option>
+          {sources.map((x,i)=><option key={i} value={i}>{x.text}</option>)}
+        </select>}
         {attached.map(e=><div key={e.id}><Link2 size={12}/><span className="ellipsis">{getStep(f,dir==='Input'?e.source:e.target)?.name}</span><Btn icon={Trash2} tip="断开此连接" className="delete" onClick={()=>change(d=>{d.edges=d.edges.filter(x=>x.id!==e.id)})}/></div>)}</div>
     })}
   </Section>)}</>
 }
+function WireDetails({edge}:{edge:Wire}){
+  const f=useStudio(flowOf),run=useStudio(currentRun)
+  const source=getStep(f,edge.source)!,target=getStep(f,edge.target)!
+  const out=ports(source).find(p=>p.id===edge.from),input=ports(target,'Input').find(p=>p.id===edge.to)
+  const result=run?.results.find(r=>r.id===source.id)
+  return <div className="wire-inspector">
+    <Section title="连接路径">
+      <div className="wire-endpoints">
+        {([[source,out,'输出'],[target,input,'输入']] as const).map(([n,p,dir])=>
+          <button key={dir} className="wire-endpoint" type="button" data-tip={'定位 '+n.name} onClick={()=>set({selection:[n.id],edge:'',inspector:'端口'})}>
+            <NodeIcon kind={n.kind} plate/><div className="grow"><strong className="ellipsis">{n.name}</strong><span className="ellipsis muted">{dir} · {p?fieldLabel(p):'失效端口'}</span></div><ArrowUpRight size={15}/>
+          </button>)}
+      </div>
+    </Section>
+    <Section title="传输约束">
+      <dl className="definition-list">
+        <dt>数据类型</dt><dd className="mono">{out?.dataType}</dd><dt>端口</dt><dd className="mono">{edge.from} → {edge.to}</dd>
+        {out?.unit&&<><dt>单位</dt><dd>{out.unit}</dd></>}
+        {out?.dataType==='halcon.image'&&<><dt>图像类型</dt><dd>{out.annotated?'带标注图像':'未标注图像'}</dd></>}
+        <dt>输入限制</dt><dd>{input?.required?'必需':'可选'} · {input?.multiple?'多连接':'单连接'}{input?.requiresUnannotatedImage?' · 只接受未标注图像':''}</dd>
+      </dl>
+    </Section>
+    <Section title="本轮传输值">
+      {result?.state==='成功'?<pre>{fullValue(result.outputs[edge.from])}</pre>:<p className="annotation">{result?.error||'请先运行流程，读取此连接的实际输出。'}</p>}
+    </Section>
+  </div>
+}
 export function Inspector({preview=false}:{preview?:boolean}){
   const n=useStudio(selected),f=useStudio(flowOf),{inspector,selection}=useStudio()
+  const edge=useStudio(s=>preview?f.edges.find(e=>e.id===s.edge):undefined)
+  const title=edge?'连接属性':'节点属性'
   const issues=n?parameterIssues(n,!!bound(f,n.id)):[]
-  return <Pane name="节点属性" side="right" id={preview?'inspector':'debug-inspector'} initial={innerWidth>=1660?374:innerWidth<=1280?304:336} min={285} max={535} collapseAt={870}
-    header={<><h2>节点属性</h2>{selection.length>1&&<span className="count">已选 {selection.length}</span>}</>}>
-    {!n?<Empty title="未选择节点" detail="选择画布节点或结果行，查看图像与属性。"/>:<>
+  return <Pane name={title} side="right" id={preview?'inspector':'debug-inspector'} initial={innerWidth>=1660?374:innerWidth<=1280?304:336} min={285} max={535} collapseAt={870}
+    header={<><h2>{title}</h2>{selection.length>1&&<span className="count">已选 {selection.length}</span>}</>}>
+    {edge?<WireDetails edge={edge}/>:!n?<Empty title="未选择节点" detail="选择画布节点或结果行，查看图像与属性。"/>:<>
       {preview&&<Preview n={n}/>}
       <div className="inspector-name" key={n.id}>
         <NodeIcon kind={n.kind} plate size={18}/>

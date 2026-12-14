@@ -1,6 +1,7 @@
 @font-face{font-family:Plex;src:url('@fontsource-variable/ibm-plex-sans/files/ibm-plex-sans-latin-wght-normal.woff2') format('woff2');font-weight:100 700;font-display:swap}
 @font-face{font-family:Meter;src:url('@fontsource/ibm-plex-mono/files/ibm-plex-mono-latin-500-normal.woff2') format('woff2');font-weight:400 700;font-display:swap}
 :root{
+ color-scheme:light;
  --paper:#fff;--field:#f6f8fa;--canvas:#f5f7fa;--soft:#eff3f6;--line:#e1e6eb;--edge:#d8dfe5;--ink:#182737;--body:#334456;--mute:#607083;--quiet:#718194;
  --accent:#007b75;--strong:#006b65;--hover:#eaf5f4;--tint:#e3f3f1;--stroke:#82c6bf;--deep:#0e4242;
  --ok:#08764f;--ok-bg:#e4f6ee;--bad:#b72e40;--bad-bg:#ffedf0;--warn:#985509;--warn-bg:#fff2da;--info:#285db6;--info-bg:#eaf2ff;
